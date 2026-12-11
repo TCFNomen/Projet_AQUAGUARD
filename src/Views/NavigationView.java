@@ -1,0 +1,181 @@
+package Views;
+
+import Models.Utilisateur;
+import Services.UtilisateurService;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+import javafx.geometry.Insets;
+import javafx.geometry.Pos;
+import javafx.scene.Node;
+import javafx.scene.Scene;
+import javafx.scene.control.Button;
+import javafx.scene.control.Label;
+import javafx.scene.layout.BorderPane;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
+import javafx.scene.layout.Region;
+import javafx.scene.layout.VBox;
+import javafx.stage.Stage;
+
+public class NavigationView {
+    private Stage stage;
+    private UtilisateurService utilisateurService;
+    private Utilisateur utilisateurConnecte;
+    private BorderPane root;
+
+    public NavigationView(Stage stage, UtilisateurService utilisateurService, Utilisateur utilisateurConnecte) {
+        this.stage = stage;
+        this.utilisateurService = utilisateurService;
+        this.utilisateurConnecte = utilisateurConnecte;
+    }
+
+    public void afficher() {
+        root = new BorderPane();
+        root.setTop(creerBarreSuperieure());
+        root.setLeft(creerMenuLateral());
+        ouvrirEcranParDefaut();
+
+        Scene scene = new Scene(root, 950, 600);
+        stage.setTitle("AQUAGUARD - Espace " + utilisateurConnecte.getRole());
+        stage.setScene(scene);
+        stage.show();
+    }
+
+    private HBox creerBarreSuperieure() {
+        Label titreApp = new Label("AQUAGUARD");
+        titreApp.setStyle("-fx-font-size: 18px; -fx-font-weight: bold; -fx-text-fill: white;");
+
+        DateTimeFormatter format = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
+        String dateConnexion = LocalDateTime.now().format(format);
+
+        Label infosUser = new Label(
+                utilisateurConnecte.getNom() + " (" + utilisateurConnecte.getRole() + ") | Connecté le " + dateConnexion
+        );
+        infosUser.setStyle("-fx-text-fill: #E6EDF5; -fx-font-size: 12px;");
+
+        Button btnDeconnexion = new Button("Déconnexion");
+        btnDeconnexion.setStyle("-fx-background-color: #C0392B; -fx-text-fill: white;");
+        btnDeconnexion.setOnAction(e -> {
+            ConnexionView connexionView = new ConnexionView(stage, utilisateurService);
+            connexionView.afficher();
+        });
+
+        Region espace = new Region();
+        HBox.setHgrow(espace, Priority.ALWAYS);
+
+        HBox barre = new HBox(15, titreApp, espace, infosUser, btnDeconnexion);
+        barre.setAlignment(Pos.CENTER_LEFT);
+        barre.setPadding(new Insets(12, 20, 12, 20));
+        barre.setStyle("-fx-background-color: #1E3A5F;");
+        return barre;
+    }
+
+    private VBox creerMenuLateral() {
+        VBox menu = new VBox(10);
+        menu.setPadding(new Insets(15));
+        menu.setPrefWidth(220);
+        menu.setStyle("-fx-background-color: #E6EDF5;");
+
+        Button btnDashboard = creerBoutonMenu("Tableau de bord");
+        btnDashboard.setOnAction(e -> afficherVuePlaceholder("Tableau de bord", "Module développé par l'Étudiant 6 (Louay Ettir)."));
+        menu.getChildren().add(btnDashboard);
+
+        String role = utilisateurConnecte.getRole();
+
+        switch (role) {
+            case "Administrateur":
+                Button btnUsers = creerBoutonMenu("Gestion des utilisateurs");
+                btnUsers.setOnAction(e -> ouvrirGestionUtilisateurs());
+
+                Button btnZonesAdmin = creerBoutonMenu("Zones de surveillance");
+                btnZonesAdmin.setOnAction(e -> afficherVuePlaceholder("Zones & mesures", "Module développé par l'Étudiant 2 (Jassim Abrougui)."));
+
+                Button btnSeuils = creerBoutonMenu("Configuration des seuils");
+                btnSeuils.setOnAction(e -> afficherVuePlaceholder("Seuils & alertes", "Module développé par l'Étudiant 3 (Mohamed Ketata)."));
+
+                menu.getChildren().addAll(btnUsers, btnZonesAdmin, btnSeuils);
+                break;
+
+            case "Agent de surveillance":
+                Button btnZonesAgent = creerBoutonMenu("Zones & mesures");
+                btnZonesAgent.setOnAction(e -> afficherVuePlaceholder("Zones & mesures", "Module développé par l'Étudiant 2 (Jassim Abrougui)."));
+
+                Button btnDeclarerIncident = creerBoutonMenu("Déclarer un incident");
+                btnDeclarerIncident.setOnAction(e -> afficherVuePlaceholder("Incidents", "Module développé par l'Étudiant 4 (Mohamed Amine Jouini)."));
+
+                menu.getChildren().addAll(btnZonesAgent, btnDeclarerIncident);
+                break;
+
+            case "Responsable environnemental":
+                Button btnAlertes = creerBoutonMenu("Liste des alertes");
+                btnAlertes.setOnAction(e -> afficherVuePlaceholder("Alertes", "Module développé par l'Étudiant 3 (Mohamed Ketata)."));
+
+                Button btnIncidents = creerBoutonMenu("Gestion des incidents");
+                btnIncidents.setOnAction(e -> afficherVuePlaceholder("Incidents", "Module développé par l'Étudiant 4 (Mohamed Amine Jouini)."));
+
+                Button btnInterventions = creerBoutonMenu("Interventions");
+                btnInterventions.setOnAction(e -> afficherVuePlaceholder("Interventions", "Module développé par l'Étudiant 5 (Mohamed Naouar)."));
+
+                Button btnRapports = creerBoutonMenu("Historique & rapports");
+                btnRapports.setOnAction(e -> afficherVuePlaceholder("Rapports", "Module développé par l'Étudiant 6 (Louay Ettir)."));
+
+                menu.getChildren().addAll(btnAlertes, btnIncidents, btnInterventions, btnRapports);
+                break;
+
+            case "Membre d'équipe":
+                Button btnMissions = creerBoutonMenu("Mes missions");
+                btnMissions.setOnAction(e -> afficherVuePlaceholder("Mes missions", "Module développé par l'Étudiant 5 (Mohamed Naouar)."));
+
+                menu.getChildren().add(btnMissions);
+                break;
+
+            default:
+                break;
+        }
+
+        return menu;
+    }
+
+    private void ouvrirEcranParDefaut() {
+        String role = utilisateurConnecte.getRole();
+
+        if (role.equals("Administrateur")) {
+            ouvrirGestionUtilisateurs();
+        } else if (role.equals("Agent de surveillance")) {
+            afficherVuePlaceholder("Espace Agent - Zones & mesures", "Prêt pour l'intégration de l'écran de l'Étudiant 2.");
+        } else if (role.equals("Responsable environnemental")) {
+            afficherVuePlaceholder("Espace Responsable - Alertes & incidents", "Prêt pour l'intégration des écrans des Étudiants 3 et 4.");
+        } else if (role.equals("Membre d'équipe")) {
+            afficherVuePlaceholder("Espace Équipe - Mes missions", "Prêt pour l'intégration de l'écran de l'Étudiant 5.");
+        }
+    }
+
+    private void ouvrirGestionUtilisateurs() {
+        GestionUtilisateursView vueUsers = new GestionUtilisateursView(utilisateurService, utilisateurConnecte);
+        setContenuCentral(vueUsers.getVue());
+    }
+
+    private void afficherVuePlaceholder(String titreTexte, String detailTexte) {
+        Label titre = new Label(titreTexte);
+        titre.setStyle("-fx-font-size: 20px; -fx-font-weight: bold; -fx-text-fill: #1E3A5F;");
+        Label detail = new Label(detailTexte);
+        detail.setStyle("-fx-font-size: 13px; -fx-text-fill: #555555;");
+
+        VBox box = new VBox(12, titre, detail);
+        box.setAlignment(Pos.CENTER);
+        box.setPadding(new Insets(30));
+        setContenuCentral(box);
+    }
+
+    public void setContenuCentral(Node contenu) {
+        root.setCenter(contenu);
+    }
+
+    private Button creerBoutonMenu(String texte) {
+        Button btn = new Button(texte);
+        btn.setMaxWidth(Double.MAX_VALUE);
+        btn.setAlignment(Pos.CENTER_LEFT);
+        btn.setStyle("-fx-background-color: white; -fx-text-fill: #1E3A5F; -fx-font-weight: bold; -fx-padding: 10;");
+        return btn;
+    }
+}
