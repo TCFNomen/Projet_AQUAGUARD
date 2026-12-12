@@ -1,7 +1,13 @@
 package Views;
 
 import Models.Utilisateur;
+import Services.AlerteService;
+import Services.IncidentService;
+import Services.InterventionService;
+import Services.PersistanceService;
+import Services.RapportService;
 import Services.UtilisateurService;
+import Services.ZoneService;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import javafx.geometry.Insets;
@@ -22,11 +28,30 @@ public class NavigationView {
     private UtilisateurService utilisateurService;
     private Utilisateur utilisateurConnecte;
     private BorderPane root;
+    private PersistanceService persistanceService;
+    private ZoneService zoneService;
+    private AlerteService alerteService;
+    private IncidentService incidentService;
+    private InterventionService interventionService;
+    private RapportService rapportService;
 
     public NavigationView(Stage stage, UtilisateurService utilisateurService, Utilisateur utilisateurConnecte) {
         this.stage = stage;
         this.utilisateurService = utilisateurService;
         this.utilisateurConnecte = utilisateurConnecte;
+        this.persistanceService = new PersistanceService();
+        this.zoneService = new ZoneService();
+        this.alerteService = new AlerteService();
+        this.incidentService = new IncidentService();
+        this.interventionService = new InterventionService();
+        this.rapportService = new RapportService(
+                persistanceService,
+                utilisateurService,
+                zoneService,
+                alerteService,
+                incidentService,
+                interventionService
+        );
     }
 
     public void afficher() {
@@ -77,7 +102,7 @@ public class NavigationView {
         menu.setStyle("-fx-background-color: #E6EDF5;");
 
         Button btnDashboard = creerBoutonMenu("Tableau de bord");
-        btnDashboard.setOnAction(e -> afficherVuePlaceholder("Tableau de bord", "Module développé par l'Étudiant 6 (Louay Ettir)."));
+        btnDashboard.setOnAction(e -> ouvrirTableauDeBord());
         menu.getChildren().add(btnDashboard);
 
         String role = utilisateurConnecte.getRole();
@@ -117,7 +142,7 @@ public class NavigationView {
                 btnInterventions.setOnAction(e -> afficherVuePlaceholder("Interventions", "Module développé par l'Étudiant 5 (Mohamed Naouar)."));
 
                 Button btnRapports = creerBoutonMenu("Historique & rapports");
-                btnRapports.setOnAction(e -> afficherVuePlaceholder("Rapports", "Module développé par l'Étudiant 6 (Louay Ettir)."));
+                btnRapports.setOnAction(e -> ouvrirHistoriqueRapports());
 
                 menu.getChildren().addAll(btnAlertes, btnIncidents, btnInterventions, btnRapports);
                 break;
@@ -153,6 +178,16 @@ public class NavigationView {
     private void ouvrirGestionUtilisateurs() {
         GestionUtilisateursView vueUsers = new GestionUtilisateursView(utilisateurService, utilisateurConnecte);
         setContenuCentral(vueUsers.getVue());
+    }
+
+    private void ouvrirTableauDeBord() {
+        TableauDeBordView dashboardView = new TableauDeBordView(rapportService, utilisateurConnecte);
+        setContenuCentral(dashboardView.getVue());
+    }
+
+    private void ouvrirHistoriqueRapports() {
+        HistoriqueRapportsView historiqueView = new HistoriqueRapportsView(rapportService, utilisateurConnecte);
+        setContenuCentral(historiqueView.getVue());
     }
 
     private void afficherVuePlaceholder(String titreTexte, String detailTexte) {
