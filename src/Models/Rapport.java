@@ -1,5 +1,4 @@
 package Models;
-
 import java.io.BufferedWriter;
 import java.io.FileWriter;
 import java.io.IOException;
@@ -11,18 +10,28 @@ public class Rapport implements Exportable {
     private String periode;
     private String zone;
     private String auteur;
+    private int nbMesures;
+    private int nbAlertes;
+    private int nbIncidents;
+    private int nbInterventions;
     private String contenu;
 
     public Rapport() {
     }
 
-    public Rapport(int id, String titre, String dateGeneration, String periode, String zone, String auteur, String contenu) {
+    public Rapport(int id, String titre, String dateGeneration, String periode, String zone,
+                   String auteur, int nbMesures, int nbAlertes, int nbIncidents,
+                   int nbInterventions, String contenu) {
         this.id = id;
         this.titre = titre;
         this.dateGeneration = dateGeneration;
         this.periode = periode;
         this.zone = zone;
         this.auteur = auteur;
+        this.nbMesures = nbMesures;
+        this.nbAlertes = nbAlertes;
+        this.nbIncidents = nbIncidents;
+        this.nbInterventions = nbInterventions;
         this.contenu = contenu;
     }
 
@@ -74,6 +83,38 @@ public class Rapport implements Exportable {
         this.auteur = auteur;
     }
 
+    public int getNbMesures() {
+        return nbMesures;
+    }
+
+    public void setNbMesures(int nbMesures) {
+        this.nbMesures = nbMesures;
+    }
+
+    public int getNbAlertes() {
+        return nbAlertes;
+    }
+
+    public void setNbAlertes(int nbAlertes) {
+        this.nbAlertes = nbAlertes;
+    }
+
+    public int getNbIncidents() {
+        return nbIncidents;
+    }
+
+    public void setNbIncidents(int nbIncidents) {
+        this.nbIncidents = nbIncidents;
+    }
+
+    public int getNbInterventions() {
+        return nbInterventions;
+    }
+
+    public void setNbInterventions(int nbInterventions) {
+        this.nbInterventions = nbInterventions;
+    }
+
     public String getContenu() {
         return contenu;
     }
@@ -90,6 +131,11 @@ public class Rapport implements Exportable {
                 + "Période : " + periode + "\n"
                 + "Zone : " + zone + "\n"
                 + "Auteur : " + auteur + "\n"
+                + "-------------------------\n"
+                + "Mesures : " + nbMesures + "\n"
+                + "Alertes : " + nbAlertes + "\n"
+                + "Incidents : " + nbIncidents + "\n"
+                + "Interventions : " + nbInterventions + "\n"
                 + "-------------------------\n"
                 + contenu + "\n";
     }
