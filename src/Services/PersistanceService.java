@@ -130,7 +130,8 @@ public class PersistanceService {
                     + m.getPh() + ";"
                     + m.getTemperature() + ";"
                     + m.getTurbidite() + ";"
-                    + m.getConductivite();
+                    + m.getConductivite() + ";"
+                    + m.isSimulee();
             lignes.add(ligne);
         }
         sauvegarderLignes("mesures.txt", lignes);
@@ -147,7 +148,9 @@ public class PersistanceService {
                 double temp = Double.parseDouble(p[4]);
                 double turb = Double.parseDouble(p[5]);
                 double cond = Double.parseDouble(p[6]);
-                mesures.add(new MesureEau(id, p[1], z, ph, temp, turb, cond));
+                // 8e champ facultatif : compatibilité avec les anciens fichiers sans « simulee ».
+                boolean simulee = p.length >= 8 && Boolean.parseBoolean(p[7]);
+                mesures.add(new MesureEau(id, p[1], z, ph, temp, turb, cond, simulee));
             }
         }
         return mesures;
