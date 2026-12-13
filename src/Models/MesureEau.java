@@ -2,6 +2,8 @@ package Models;
 
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
 
 /**
@@ -9,17 +11,24 @@ import java.util.Locale;
  * Les valeurs sont contrôlées (bornes plausibles) pour éviter les saisies erronées.
  * La date est stockée sous forme de texte « aaaa-MM-jj HH:mm » pour faciliter
  * la recherche par période (ex. : "2026-12").
+ * Elle implémente l'interface Verifiable : verifierAnomalie() compare chaque
+ * valeur aux seuils configurés et crée les alertes correspondantes.
  *
  * @author Jassim Abrougi (Étudiant 2)
  */
-public class MesureEau {
+public class MesureEau implements Verifiable {
     public static final DateTimeFormatter FORMAT_DATE = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
 
     // Bornes physiquement plausibles (contrôle de saisie, pas des seuils d'alerte).
-    public static final double PH_MIN = 0, PH_MAX = 14;
-    public static final double TEMPERATURE_MIN = -5, TEMPERATURE_MAX = 50;
-    public static final double TURBIDITE_MIN = 0, TURBIDITE_MAX = 1000;
-    public static final double CONDUCTIVITE_MIN = 0, CONDUCTIVITE_MAX = 100000;
+    // Elles viennent de l'enum Parametre pour rester cohérentes avec les seuils.
+    public static final double PH_MIN = Parametre.PH.getBornePlausibleMin();
+    public static final double PH_MAX = Parametre.PH.getBornePlausibleMax();
+    public static final double TEMPERATURE_MIN = Parametre.TEMPERATURE.getBornePlausibleMin();
+    public static final double TEMPERATURE_MAX = Parametre.TEMPERATURE.getBornePlausibleMax();
+    public static final double TURBIDITE_MIN = Parametre.TURBIDITE.getBornePlausibleMin();
+    public static final double TURBIDITE_MAX = Parametre.TURBIDITE.getBornePlausibleMax();
+    public static final double CONDUCTIVITE_MIN = Parametre.CONDUCTIVITE.getBornePlausibleMin();
+    public static final double CONDUCTIVITE_MAX = Parametre.CONDUCTIVITE.getBornePlausibleMax();
 
     private int id;
     private String date;
@@ -145,6 +154,42 @@ public class MesureEau {
 
     public void setSimulee(boolean simulee) {
         this.simulee = simulee;
+    }
+
+    /** Retourne la valeur mesurée pour un paramètre donné. */
+    public double getValeur(Parametre parametre) {
+        switch (parametre) {
+            case PH:
+                return ph;
+            case TEMPERATURE:
+                return temperature;
+            case TURBIDITE:
+                return turbidite;
+            case CONDUCTIVITE:
+                return conductivite;
+            default:
+                throw new IllegalArgumentException("Paramètre inconnu : " + parametre);
+        }
+    }
+
+    /**
+     * Interface Verifiable : compare chaque valeur de la mesure au seuil de son paramètre.
+     * Une alerte (état OUVERTE) est créée pour chaque valeur hors de la plage [min ; max].
+     * L'identifiant des alertes est attribué ensuite par AlerteService.
+     */
+    @Override
+    public List<Alerte> verifierAnomalie(List<Seuil> seuils) {
+        List<Alerte> alertes = new ArrayList<Alerte>();
+        if (seuils == null) {
+            return alertes;
+        }
+        for (Seuil seuil : seuils) {
+            double valeur = getValeur(seuil.getParametre());
+            if (seuil.estDepasse(valeur)) {
+                alertes.add(new Alerte(zone, seuil.getParametre(), valeur, seuil.calculerNiveau(valeur)));
+            }
+        }
+        return alertes;
     }
 
     /** Libellé de l'origine de la mesure, utilisé dans le tableau JavaFX. */
