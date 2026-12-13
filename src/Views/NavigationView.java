@@ -1,6 +1,7 @@
 package Views;
 
 import Models.Utilisateur;
+import Services.AlerteService;
 import Services.IncidentService;
 import Services.InterventionService;
 import Services.PersistanceService;
@@ -39,7 +40,7 @@ public class NavigationView {
         this.utilisateurService = utilisateurService;
         this.utilisateurConnecte = utilisateurConnecte;
         this.persistanceService = new PersistanceService();
-        this.zoneService = new ZoneService();
+        this.zoneService = new ZoneService(persistanceService);
         this.alerteService = new AlerteService();
         this.incidentService = new IncidentService();
         this.interventionService = new InterventionService();
@@ -59,7 +60,7 @@ public class NavigationView {
         root.setLeft(creerMenuLateral());
         ouvrirEcranParDefaut();
 
-        Scene scene = new Scene(root, 950, 600);
+        Scene scene = new Scene(root, 1150, 700);
         stage.setTitle("AQUAGUARD - Espace " + utilisateurConnecte.getRole());
         stage.setScene(scene);
         stage.show();
@@ -112,7 +113,7 @@ public class NavigationView {
                 btnUsers.setOnAction(e -> ouvrirGestionUtilisateurs());
 
                 Button btnZonesAdmin = creerBoutonMenu("Zones de surveillance");
-                btnZonesAdmin.setOnAction(e -> afficherVuePlaceholder("Zones & mesures", "Module développé par l'Étudiant 2 (Jassim Abrougui)."));
+                btnZonesAdmin.setOnAction(e -> ouvrirZonesMesures());
 
                 Button btnSeuils = creerBoutonMenu("Configuration des seuils");
                 btnSeuils.setOnAction(e -> ouvrirConfigSeuils());
@@ -122,7 +123,7 @@ public class NavigationView {
 
             case "Agent de surveillance":
                 Button btnZonesAgent = creerBoutonMenu("Zones & mesures");
-                btnZonesAgent.setOnAction(e -> afficherVuePlaceholder("Zones & mesures", "Module développé par l'Étudiant 2 (Jassim Abrougui)."));
+                btnZonesAgent.setOnAction(e -> ouvrirZonesMesures());
 
                 Button btnDeclarerIncident = creerBoutonMenu("Déclarer un incident");
                 btnDeclarerIncident.setOnAction(e -> afficherVuePlaceholder("Incidents", "Module développé par l'Étudiant 4 (Mohamed Amine Jouini)."));
@@ -166,7 +167,7 @@ public class NavigationView {
         if (role.equals("Administrateur")) {
             ouvrirGestionUtilisateurs();
         } else if (role.equals("Agent de surveillance")) {
-            afficherVuePlaceholder("Espace Agent - Zones & mesures", "Prêt pour l'intégration de l'écran de l'Étudiant 2.");
+            ouvrirZonesMesures();
         } else if (role.equals("Responsable environnemental")) {
             afficherVuePlaceholder("Espace Responsable - Alertes & incidents", "Prêt pour l'intégration des écrans des Étudiants 3 et 4.");
         } else if (role.equals("Membre d'équipe")) {
@@ -177,6 +178,11 @@ public class NavigationView {
     private void ouvrirGestionUtilisateurs() {
         GestionUtilisateursView vueUsers = new GestionUtilisateursView(utilisateurService, utilisateurConnecte);
         setContenuCentral(vueUsers.getVue());
+    }
+
+    private void ouvrirZonesMesures() {
+        ZonesMesuresView zonesView = new ZonesMesuresView(zoneService, utilisateurConnecte);
+        setContenuCentral(zonesView.getVue());
     }
 
     private void ouvrirConfigSeuils() {
