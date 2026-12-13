@@ -51,7 +51,7 @@ public class GenerateurMesures {
                     ph = arrondir(aleatoire.nextBoolean() ? entre(4.5, 6.0) : entre(9.0, 10.5));
                     break;
                 case 1:
-                    turbidite = arrondir(entre(20, 80));
+                    turbidite = arrondir(entre(30, 80));
                     break;
                 default:
                     conductivite = Math.round(entre(3000, 6000));
