@@ -1,7 +1,6 @@
 package Views;
 
 import Models.Utilisateur;
-import Services.AlerteService;
 import Services.IncidentService;
 import Services.InterventionService;
 import Services.PersistanceService;
@@ -116,7 +115,7 @@ public class NavigationView {
                 btnZonesAdmin.setOnAction(e -> afficherVuePlaceholder("Zones & mesures", "Module développé par l'Étudiant 2 (Jassim Abrougui)."));
 
                 Button btnSeuils = creerBoutonMenu("Configuration des seuils");
-                btnSeuils.setOnAction(e -> afficherVuePlaceholder("Seuils & alertes", "Module développé par l'Étudiant 3 (Mohamed Ketata)."));
+                btnSeuils.setOnAction(e -> ouvrirConfigSeuils());
 
                 menu.getChildren().addAll(btnUsers, btnZonesAdmin, btnSeuils);
                 break;
@@ -133,7 +132,7 @@ public class NavigationView {
 
             case "Responsable environnemental":
                 Button btnAlertes = creerBoutonMenu("Liste des alertes");
-                btnAlertes.setOnAction(e -> afficherVuePlaceholder("Alertes", "Module développé par l'Étudiant 3 (Mohamed Ketata)."));
+                btnAlertes.setOnAction(e -> ouvrirListeAlertes());
 
                 Button btnIncidents = creerBoutonMenu("Gestion des incidents");
                 btnIncidents.setOnAction(e -> afficherVuePlaceholder("Incidents", "Module développé par l'Étudiant 4 (Mohamed Amine Jouini)."));
@@ -178,6 +177,16 @@ public class NavigationView {
     private void ouvrirGestionUtilisateurs() {
         GestionUtilisateursView vueUsers = new GestionUtilisateursView(utilisateurService, utilisateurConnecte);
         setContenuCentral(vueUsers.getVue());
+    }
+
+    private void ouvrirConfigSeuils() {
+        ConfigSeuilsView vueSeuils = new ConfigSeuilsView(alerteService);
+        setContenuCentral(vueSeuils.getVue());
+    }
+
+    private void ouvrirListeAlertes() {
+        ListeAlertesView vueAlertes = new ListeAlertesView(alerteService);
+        setContenuCentral(vueAlertes.getVue());
     }
 
     private void ouvrirTableauDeBord() {
