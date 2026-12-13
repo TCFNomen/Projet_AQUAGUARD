@@ -42,6 +42,8 @@ public class NavigationView {
         this.persistanceService = new PersistanceService();
         this.zoneService = new ZoneService(persistanceService);
         this.alerteService = new AlerteService();
+        // Recharge les seuils et alertes sauvegardés (les alertes sont liées aux zones).
+        this.alerteService.charger(persistanceService, zoneService.getZones());
         this.incidentService = new IncidentService();
         this.interventionService = new InterventionService();
         this.rapportService = new RapportService(
@@ -181,7 +183,7 @@ public class NavigationView {
     }
 
     private void ouvrirZonesMesures() {
-        ZonesMesuresView zonesView = new ZonesMesuresView(zoneService, utilisateurConnecte);
+        ZonesMesuresView zonesView = new ZonesMesuresView(zoneService, alerteService, utilisateurConnecte);
         setContenuCentral(zonesView.getVue());
     }
 

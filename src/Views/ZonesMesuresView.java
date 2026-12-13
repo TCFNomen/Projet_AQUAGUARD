@@ -1,11 +1,15 @@
 package Views;
 
+import Models.Alerte;
 import Models.MesureEau;
+import Models.NiveauAlerte;
 import Models.TypeZone;
 import Models.Utilisateur;
 import Models.ZoneSurveillance;
+import Services.AlerteService;
 import Services.ZoneService;
 import java.util.ArrayList;
+import java.util.List;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.control.Alert;
@@ -31,14 +35,17 @@ import javafx.scene.layout.VBox;
  * - liste et recherche des zones de surveillance ;
  * - gestion des zones (ajout, modification, suppression) pour l'administrateur ;
  * - formulaire de saisie d'une mesure et bouton « Simuler » ;
- * - historique des mesures de la zone sélectionnée.
+ * - historique des mesures de la zone sélectionnée ;
+ * - après chaque mesure, vérification des seuils (interface Verifiable) et création des alertes.
  *
- * Intégration : dans NavigationView, appeler setContenuCentral(new ZonesMesuresView(zoneService, utilisateur).getVue()).
+ * Intégration : dans NavigationView,
+ * setContenuCentral(new ZonesMesuresView(zoneService, alerteService, utilisateur).getVue()).
  *
  * @author Jassim Abrougi (Étudiant 2)
  */
 public class ZonesMesuresView {
     private ZoneService zoneService;
+    private AlerteService alerteService;
     private Utilisateur utilisateurConnecte;
 
     private ListView<ZoneSurveillance> listeZones;
@@ -58,9 +65,14 @@ public class ZonesMesuresView {
     private TextField champTurbidite;
     private TextField champConductivite;
 
-    public ZonesMesuresView(ZoneService zoneService, Utilisateur utilisateurConnecte) {
+    public ZonesMesuresView(ZoneService zoneService, AlerteService alerteService, Utilisateur utilisateurConnecte) {
         this.zoneService = zoneService;
+        this.alerteService = alerteService;
         this.utilisateurConnecte = utilisateurConnecte;
+    }
+
+    public ZonesMesuresView(ZoneService zoneService, Utilisateur utilisateurConnecte) {
+        this(zoneService, null, utilisateurConnecte);
     }
 
     private boolean estAdministrateur() {
@@ -309,7 +321,7 @@ public class ZonesMesuresView {
             champTurbidite.clear();
             champConductivite.clear();
             afficherZone(zone);
-            afficherSucces("Mesure n°" + m.getId() + " enregistrée pour « " + zone.getNom() + " ».");
+            afficherResultat("Mesure n°" + m.getId() + " enregistrée pour « " + zone.getNom() + " ».", verifierSeuils(m));
         } catch (IllegalArgumentException ex) {
             afficherErreur(ex.getMessage());
         }
@@ -323,8 +335,43 @@ public class ZonesMesuresView {
         }
         MesureEau m = zoneService.simulerMesure(zone);
         afficherZone(zone);
-        afficherSucces("Mesure simulée n°" + m.getId() + " enregistrée pour « " + zone.getNom() + " » (pH "
-                + m.getPh() + ", turbidité " + m.getTurbidite() + " NTU, conductivité " + m.getConductivite() + " µS/cm).");
+        afficherResultat("Mesure simulée n°" + m.getId() + " enregistrée pour « " + zone.getNom() + " » (pH "
+                + m.getPh() + ", turbidité " + m.getTurbidite() + " NTU, conductivité " + m.getConductivite() + " µS/cm).",
+                verifierSeuils(m));
+    }
+
+    /** Vérifie la mesure avec les seuils (interface Verifiable) et enregistre les alertes. */
+    private List<Alerte> verifierSeuils(MesureEau m) {
+        if (alerteService == null) {
+            return new ArrayList<Alerte>();
+        }
+        List<Alerte> nouvelles = alerteService.verifierEtEnregistrer(m);
+        // Sauvegarde immédiate : l'alerte doit être visible par le responsable après reconnexion.
+        if (!nouvelles.isEmpty() && zoneService.getPersistanceService() != null) {
+            zoneService.getPersistanceService().sauvegarderAlertes(alerteService.getAlertes());
+        }
+        return nouvelles;
+    }
+
+    private void afficherResultat(String texte, List<Alerte> alertes) {
+        if (alertes.isEmpty()) {
+            afficherSucces(texte + (alerteService != null ? " Aucune anomalie détectée." : ""));
+            return;
+        }
+        boolean grave = false;
+        String details = "";
+        for (Alerte a : alertes) {
+            if (a.getNiveau() == NiveauAlerte.ALERTE) {
+                grave = true;
+            }
+            details = details + "\n   • " + a.getParametre().getLibelle() + " = " + a.getValeurObservee()
+                    + " (" + a.getNiveau() + ")";
+        }
+        lblMessage.setStyle(grave
+                ? "-fx-text-fill: #C0392B; -fx-font-weight: bold;"
+                : "-fx-text-fill: #B9770E; -fx-font-weight: bold;");
+        lblMessage.setText(texte + "\n⚠ " + alertes.size() + " anomalie(s) détectée(s), alerte(s) créée(s) à vérifier :"
+                + details);
     }
 
     /** Lit un nombre décimal (accepte la virgule ou le point). */

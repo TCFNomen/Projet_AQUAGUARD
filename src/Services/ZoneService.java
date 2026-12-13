@@ -203,6 +203,10 @@ public class ZoneService {
         return m;
     }
 
+    public PersistanceService getPersistanceService() {
+        return persistanceService;
+    }
+
     public GenerateurMesures getGenerateur() {
         return generateur;
     }
