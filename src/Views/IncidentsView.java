@@ -1,4 +1,4 @@
-package views;
+package Views;
 
 import java.time.LocalDate;
 import javafx.collections.FXCollections;
@@ -18,14 +18,17 @@ import Models.IncidentPenurie;
 import Models.PollutionChimique;
 import Models.PollutionOrganique;
 import Models.StatutIncident;
+import Models.ZoneSurveillance;
 import Services.IncidentService;
+import Services.ZoneService;
 
 public class IncidentsView {
     private final IncidentService incidentService;
+    private final ZoneService zoneService;
     private final ObservableList<Incident> items = FXCollections.observableArrayList();
 
     private final ComboBox<String> cbType = new ComboBox<>();
-    private final TextField tfZone = new TextField();
+    private final ComboBox<ZoneSurveillance> cbZone = new ComboBox<>();
     private final ComboBox<Integer> cbGravite = new ComboBox<>();
     private final TextField tfDetailSpecifique = new TextField();
     private final TextField tfDescription = new TextField();
@@ -34,7 +37,13 @@ public class IncidentsView {
     private final TextArea taConseil = new TextArea();
 
     public IncidentsView(IncidentService incidentService) {
+        this(incidentService, null);
+    }
+
+    /** L'incident est rattaché à une des zones surveillées (liste fournie par ZoneService). */
+    public IncidentsView(IncidentService incidentService, ZoneService zoneService) {
         this.incidentService = incidentService;
+        this.zoneService = zoneService;
         initialiserComposants();
         rafraichirListe();
     }
@@ -49,7 +58,10 @@ public class IncidentsView {
         cbStatut.getItems().addAll(StatutIncident.values());
         cbStatut.setValue(StatutIncident.NOUVEAU);
 
-        tfZone.setPromptText("Zone (ex. Barrage Nord)");
+        if (zoneService != null) {
+            cbZone.getItems().addAll(zoneService.getZones());
+        }
+        cbZone.setPromptText("Choisir une zone");
         tfDetailSpecifique.setPromptText("Substance / Turbidite (ex. 6.5) / % baisse debit");
         tfDescription.setPromptText("Description de l'incident");
 
@@ -72,7 +84,7 @@ public class IncidentsView {
         Button btnMettreAJour = new Button("Mettre a jour statut / gravite");
         btnMettreAJour.setOnAction(e -> mettreAJourSelection());
 
-        HBox ligne1 = new HBox(8, new Label("Type:"), cbType, new Label("Zone:"), tfZone, new Label("Gravite:"), cbGravite);
+        HBox ligne1 = new HBox(8, new Label("Type:"), cbType, new Label("Zone:"), cbZone, new Label("Gravite:"), cbGravite);
         HBox ligne2 = new HBox(8, new Label("Detail:"), tfDetailSpecifique, new Label("Description:"), tfDescription, btnAjouter);
         HBox ligne3 = new HBox(8, new Label("Statut:"), cbStatut, btnMettreAJour);
 
@@ -90,9 +102,9 @@ public class IncidentsView {
     }
 
     private void ajouterIncidentDepuisFormulaire() {
-        String zone = tfZone.getText().trim();
-        if (zone.isEmpty()) {
-            afficherAlerte("Veuillez renseigner la zone.");
+        ZoneSurveillance zone = cbZone.getValue();
+        if (zone == null) {
+            afficherAlerte("Veuillez choisir la zone concernée.");
             return;
         }
 
@@ -118,7 +130,7 @@ public class IncidentsView {
 
         incidentService.ajouterIncident(nouvelIncident);
         rafraichirListe();
-        tfZone.clear();
+        cbZone.setValue(null);
         tfDetailSpecifique.clear();
         tfDescription.clear();
     }
