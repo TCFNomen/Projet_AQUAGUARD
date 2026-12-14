@@ -2,7 +2,6 @@ package Services;
 
 import Models.*;
 
-import javax.rmi.CORBA.Util;
 import java.util.ArrayList;
 import java.util.Locale;
 
@@ -59,7 +58,26 @@ public class UtilisateurService {
 
         for (int i = 0 ; i< this.utilisateurs.size() ; i++){
             Utilisateur u = this.utilisateurs.get(i);
-            if (u.getNom().toLowerCase().contains(recherche) || u.getEmail().toLowerCase().contains(recherche))
+            if (u.getNom().toLowerCase().contains(recherche) || u.getEmail().toLowerCase().contains(recherche)) {
+                resultats.add(u);
+            }
         }
+        return resultats;
+    }
+
+    public void ajouterUtilisateur(Utilisateur u) {
+        if (u != null) {
+            this.utilisateurs.add(u);
+        }
+    }
+
+    public boolean supprimerUtilisateur(int id) {
+        for (int i = 0; i < this.utilisateurs.size(); i++) {
+            if (this.utilisateurs.get(i).getId() == id) {
+                this.utilisateurs.remove(i);
+                return true;
+            }
+        }
+        return false;
     }
 }
