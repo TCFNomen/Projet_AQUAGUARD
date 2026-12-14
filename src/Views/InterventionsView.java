@@ -69,6 +69,12 @@ public class InterventionsView {
             }
         });
 
+        // Largeurs fixées pour que la priorité et le bouton restent lisibles
+        cbIncident.setPrefWidth(420);
+        cbIncident.setMinWidth(220);
+        cbEquipe.setMinWidth(170);
+        cbPriorite.setMinWidth(110);
+        btnCreer.setMinWidth(javafx.scene.layout.Region.USE_PREF_SIZE);
         HBox ligneFormulaire = new HBox(10, cbIncident, cbEquipe, cbPriorite, btnCreer);
         boxCreation.getChildren().addAll(
                 new Label("Planification et affectation d'une intervention :"),
