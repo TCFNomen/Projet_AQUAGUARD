@@ -11,6 +11,8 @@ import javafx.scene.control.ListView;
 import javafx.scene.control.TextArea;
 import javafx.scene.control.TextField;
 import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
+import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import javafx.stage.FileChooser;
 import Models.Incident;
@@ -75,12 +77,17 @@ public class HistoriqueRapportsView {
             rafraichirHistorique();
         });
 
+        tfPeriode.setPrefWidth(150);
         HBox barreFiltres = new HBox(10,
-                new Label("Zone:"), cbZone,
-                new Label("Catégorie:"), cbCategorie,
-                new Label("Statut:"), cbStatut,
+                etiquette("Zone:"), cbZone,
+                etiquette("Catégorie:"), cbCategorie,
+                etiquette("Statut:"), cbStatut,
                 tfPeriode, btnFiltrer, btnReset
         );
+        barreFiltres.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
+        // Les libellés et boutons gardent leur taille ; les listes déroulantes s'adaptent
+        btnFiltrer.setMinWidth(Region.USE_PREF_SIZE);
+        btnReset.setMinWidth(Region.USE_PREF_SIZE);
 
         listeMesures = new ListView<>();
         listeMesures.setPrefHeight(130);
@@ -91,6 +98,13 @@ public class HistoriqueRapportsView {
         VBox blocMesures = new VBox(5, new Label("Historique des mesures :"), listeMesures);
         VBox blocIncidents = new VBox(5, new Label("Historique des incidents :"), listeIncidents);
         HBox zoneHistorique = new HBox(10, blocMesures, blocIncidents);
+        // Les deux historiques se partagent toute la largeur
+        HBox.setHgrow(blocMesures, Priority.ALWAYS);
+        HBox.setHgrow(blocIncidents, Priority.ALWAYS);
+        blocMesures.setPrefWidth(0);
+        blocIncidents.setPrefWidth(0);
+        VBox.setVgrow(listeMesures, Priority.ALWAYS);
+        VBox.setVgrow(listeIncidents, Priority.ALWAYS);
 
         TextField tfTitreRapport = new TextField();
         tfTitreRapport.setPromptText("Titre du rapport");
@@ -157,6 +171,9 @@ public class HistoriqueRapportsView {
         });
 
         HBox zoneBas = new HBox(10, listeRapports, zoneApercu);
+        HBox.setHgrow(zoneApercu, Priority.ALWAYS);
+        VBox.setVgrow(zoneBas, Priority.ALWAYS);
+        listeRapports.setMinWidth(260);
 
         conteneur.getChildren().addAll(titre, barreFiltres, zoneHistorique, barreRapport, zoneBas);
 
@@ -180,6 +197,12 @@ public class HistoriqueRapportsView {
 
     private void rafraichirRapports() {
         listeRapports.getItems().setAll(rapportService.getRapports());
+    }
+
+    private Label etiquette(String texte) {
+        Label l = new Label(texte);
+        l.setMinWidth(Region.USE_PREF_SIZE);
+        return l;
     }
 
     private void afficherMessage(Alert.AlertType type, String message) {

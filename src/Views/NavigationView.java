@@ -236,18 +236,6 @@ public class NavigationView {
         setContenuCentral(historiqueView.getVue());
     }
 
-    private void afficherVuePlaceholder(String titreTexte, String detailTexte) {
-        Label titre = new Label(titreTexte);
-        titre.setStyle("-fx-font-size: 20px; -fx-font-weight: bold; -fx-text-fill: #1E3A5F;");
-        Label detail = new Label(detailTexte);
-        detail.setStyle("-fx-font-size: 13px; -fx-text-fill: #555555;");
-
-        VBox box = new VBox(12, titre, detail);
-        box.setAlignment(Pos.CENTER);
-        box.setPadding(new Insets(30));
-        setContenuCentral(box);
-    }
-
     public void setContenuCentral(Node contenu) {
         if (root.getCenter() != null) {
             sauvegarder();   // on enregistre ce qui a été fait sur l'écran précédent
