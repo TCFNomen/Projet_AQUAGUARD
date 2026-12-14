@@ -1,5 +1,7 @@
 package Views;
 
+import Models.Incident;
+import Models.Intervention;
 import Models.Utilisateur;
 import Services.AlerteService;
 import Services.IncidentService;
@@ -46,6 +48,15 @@ public class NavigationView {
         this.alerteService.charger(persistanceService, zoneService.getZones());
         this.incidentService = new IncidentService();
         this.interventionService = new InterventionService();
+        // Recharge les incidents et interventions sauvegardés : un incident déclaré par l'agent
+        // reste visible pour le responsable après reconnexion.
+        for (Incident inc : persistanceService.chargerIncidents(zoneService.getZones())) {
+            this.incidentService.ajouterIncident(inc);
+        }
+        for (Intervention itv : persistanceService.chargerInterventions(
+                incidentService.getIncidents(), interventionService.getEquipes())) {
+            this.interventionService.ajouterInterventionChargee(itv);
+        }
         this.rapportService = new RapportService(
                 persistanceService,
                 utilisateurService,
@@ -65,6 +76,8 @@ public class NavigationView {
         Scene scene = new Scene(root, 1150, 700);
         stage.setTitle("AQUAGUARD - Espace " + utilisateurConnecte.getRole());
         stage.setScene(scene);
+        // Sauvegarde de toutes les données à la fermeture de la fenêtre
+        stage.setOnCloseRequest(e -> sauvegarder());
         stage.show();
     }
 
@@ -83,6 +96,7 @@ public class NavigationView {
         Button btnDeconnexion = new Button("Déconnexion");
         btnDeconnexion.setStyle("-fx-background-color: #C0392B; -fx-text-fill: white;");
         btnDeconnexion.setOnAction(e -> {
+            sauvegarder();
             ConnexionView connexionView = new ConnexionView(stage, utilisateurService);
             connexionView.afficher();
         });
@@ -128,7 +142,7 @@ public class NavigationView {
                 btnZonesAgent.setOnAction(e -> ouvrirZonesMesures());
 
                 Button btnDeclarerIncident = creerBoutonMenu("Déclarer un incident");
-                btnDeclarerIncident.setOnAction(e -> afficherVuePlaceholder("Incidents", "Module développé par l'Étudiant 4 (Mohamed Amine Jouini)."));
+                btnDeclarerIncident.setOnAction(e -> ouvrirIncidents());
 
                 menu.getChildren().addAll(btnZonesAgent, btnDeclarerIncident);
                 break;
@@ -138,10 +152,10 @@ public class NavigationView {
                 btnAlertes.setOnAction(e -> ouvrirListeAlertes());
 
                 Button btnIncidents = creerBoutonMenu("Gestion des incidents");
-                btnIncidents.setOnAction(e -> afficherVuePlaceholder("Incidents", "Module développé par l'Étudiant 4 (Mohamed Amine Jouini)."));
+                btnIncidents.setOnAction(e -> ouvrirIncidents());
 
                 Button btnInterventions = creerBoutonMenu("Interventions");
-                btnInterventions.setOnAction(e -> afficherVuePlaceholder("Interventions", "Module développé par l'Étudiant 5 (Mohamed Naouar)."));
+                btnInterventions.setOnAction(e -> ouvrirInterventions());
 
                 Button btnRapports = creerBoutonMenu("Historique & rapports");
                 btnRapports.setOnAction(e -> ouvrirHistoriqueRapports());
@@ -151,7 +165,7 @@ public class NavigationView {
 
             case "Membre d'équipe":
                 Button btnMissions = creerBoutonMenu("Mes missions");
-                btnMissions.setOnAction(e -> afficherVuePlaceholder("Mes missions", "Module développé par l'Étudiant 5 (Mohamed Naouar)."));
+                btnMissions.setOnAction(e -> ouvrirInterventions());
 
                 menu.getChildren().add(btnMissions);
                 break;
@@ -171,9 +185,9 @@ public class NavigationView {
         } else if (role.equals("Agent de surveillance")) {
             ouvrirZonesMesures();
         } else if (role.equals("Responsable environnemental")) {
-            afficherVuePlaceholder("Espace Responsable - Alertes & incidents", "Prêt pour l'intégration des écrans des Étudiants 3 et 4.");
+            ouvrirListeAlertes();
         } else if (role.equals("Membre d'équipe")) {
-            afficherVuePlaceholder("Espace Équipe - Mes missions", "Prêt pour l'intégration de l'écran de l'Étudiant 5.");
+            ouvrirInterventions();
         }
     }
 
@@ -185,6 +199,21 @@ public class NavigationView {
     private void ouvrirZonesMesures() {
         ZonesMesuresView zonesView = new ZonesMesuresView(zoneService, alerteService, utilisateurConnecte);
         setContenuCentral(zonesView.getVue());
+    }
+
+    private void ouvrirIncidents() {
+        IncidentsView vueIncidents = new IncidentsView(incidentService, zoneService);
+        setContenuCentral(vueIncidents.getVue());
+    }
+
+    private void ouvrirInterventions() {
+        InterventionsView vueInterventions = new InterventionsView(interventionService, incidentService);
+        setContenuCentral(vueInterventions.getVue());
+    }
+
+    /** Sauvegarde toutes les données (utilisateurs, zones, mesures, seuils, alertes, incidents, interventions, rapports). */
+    private void sauvegarder() {
+        rapportService.sauvegarderToutesLesDonnees();
     }
 
     private void ouvrirConfigSeuils() {
@@ -220,6 +249,9 @@ public class NavigationView {
     }
 
     public void setContenuCentral(Node contenu) {
+        if (root.getCenter() != null) {
+            sauvegarder();   // on enregistre ce qui a été fait sur l'écran précédent
+        }
         root.setCenter(contenu);
     }
 

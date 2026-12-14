@@ -7,7 +7,7 @@ public class PollutionChimique extends IncidentPollution {
         super();
     }
 
-    public PollutionChimique(int id, String date, String zone, int gravite, StatutIncident statut,
+    public PollutionChimique(int id, String date, ZoneSurveillance zone, int gravite, StatutIncident statut,
                              String description, String sourcePresumee, String substanceIdentifiee) {
         super(id, date, zone, gravite, statut, description, sourcePresumee);
         this.substanceIdentifiee = substanceIdentifiee;
@@ -20,9 +20,9 @@ public class PollutionChimique extends IncidentPollution {
 
     @Override
     public String genererConseil() {
-        String substance = (substanceIdentifiee != null && !substanceIdentifiee.isBlank())
+        String substance = (substanceIdentifiee != null && !substanceIdentifiee.trim().isEmpty())
                 ? substanceIdentifiee : "substance inconnue";
-        return "Isoler immediatement la zone " + getZone()
+        return "Isoler immediatement la zone " + getNomZone()
                 + ", stopper les captages et lancer une analyse toxicologique (" + substance + ").";
     }
 

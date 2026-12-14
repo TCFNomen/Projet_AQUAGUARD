@@ -3,7 +3,7 @@ package Models;
 public abstract class Incident {
     private int id;
     private String date;
-    private String zone;
+    private ZoneSurveillance zone;   // association avec la zone surveillée (diagramme de classes)
     private int gravite;
     private StatutIncident statut;
     private String description;
@@ -12,7 +12,7 @@ public abstract class Incident {
         this.statut = StatutIncident.NOUVEAU;
     }
 
-    public Incident(int id, String date, String zone, int gravite, StatutIncident statut, String description) {
+    public Incident(int id, String date, ZoneSurveillance zone, int gravite, StatutIncident statut, String description) {
         this.id = id;
         this.date = date;
         this.zone = zone;
@@ -41,12 +41,17 @@ public abstract class Incident {
         this.date = date;
     }
 
-    public String getZone() {
+    public ZoneSurveillance getZone() {
         return zone;
     }
 
-    public void setZone(String zone) {
+    public void setZone(ZoneSurveillance zone) {
         this.zone = zone;
+    }
+
+    /** Nom de la zone (ou « zone non précisée »), pour les messages. */
+    public String getNomZone() {
+        return (zone != null) ? zone.getNom() : "zone non précisée";
     }
 
     public int getGravite() {
@@ -79,7 +84,7 @@ public abstract class Incident {
 
     @Override
     public String toString() {
-        return "[" + date + "] #" + id + " (" + getTypeIncident() + ") - Zone: " + zone
+        return "[" + date + "] #" + id + " (" + getTypeIncident() + ") - Zone: " + getNomZone()
                 + " | Gravite: " + gravite + " | Priorite: " + calculerPriorite()
                 + " | Statut: " + statut;
     }

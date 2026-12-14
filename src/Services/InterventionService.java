@@ -52,6 +52,17 @@ public class InterventionService {
         return true;
     }
 
+    /** Ajoute une intervention relue depuis le fichier (le prochain identifiant reste unique). */
+    public void ajouterInterventionChargee(Intervention intervention) {
+        if (intervention == null) {
+            return;
+        }
+        this.interventions.add(intervention);
+        if (intervention.getId() >= this.compteurId) {
+            this.compteurId = intervention.getId() + 1;
+        }
+    }
+
     public boolean mettreAJourMission(Intervention intervention, StatutIntervention nouveauStatut, String compteRendu) {
         if (intervention == null || nouveauStatut == null) {
             return false;

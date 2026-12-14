@@ -7,7 +7,7 @@ public abstract class IncidentPollution extends Incident {
         super();
     }
 
-    public IncidentPollution(int id, String date, String zone, int gravite, StatutIncident statut,
+    public IncidentPollution(int id, String date, ZoneSurveillance zone, int gravite, StatutIncident statut,
                              String description, String sourcePresumee) {
         super(id, date, zone, gravite, statut, description);
         this.sourcePresumee = sourcePresumee;

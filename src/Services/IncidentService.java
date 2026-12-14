@@ -56,7 +56,7 @@ public class IncidentService {
 
         incident.setGravite(nouvelleGravite);
 
-        if (nouvelleDescription != null && !nouvelleDescription.isBlank()) {
+        if (nouvelleDescription != null && !nouvelleDescription.trim().isEmpty()) {
             incident.setDescription(nouvelleDescription);
         }
     }

@@ -221,16 +221,53 @@ public class PersistanceService {
         for (Incident inc : incidents) {
             String nomZone = (inc.getZone() != null) ? inc.getZone().getNom() : "";
             String type = inc.getClass().getSimpleName();
+            String description = (inc.getDescription() != null) ? inc.getDescription().replace(";", ",") : "";
             String ligne = inc.getId() + ";"
                     + type + ";"
                     + inc.getDate() + ";"
                     + nomZone + ";"
                     + inc.getGravite() + ";"
                     + inc.getStatut().name() + ";"
-                    + inc.getDescription().replace(";", ",");
+                    + description
+                    + detailsSpecifiques(inc);
             lignes.add(ligne);
         }
         sauvegarderLignes("incidents.txt", lignes);
+    }
+
+    /**
+     * Champs propres à chaque type d'incident, ajoutés en fin de ligne :
+     * pollution chimique : source;substance - pollution organique : source;turbidité - pénurie : baisse de débit.
+     */
+    private String detailsSpecifiques(Incident inc) {
+        if (inc instanceof PollutionChimique) {
+            PollutionChimique pc = (PollutionChimique) inc;
+            return ";" + nettoyer(pc.getSourcePresumee()) + ";" + nettoyer(pc.getSubstanceIdentifiee());
+        }
+        if (inc instanceof PollutionOrganique) {
+            PollutionOrganique po = (PollutionOrganique) inc;
+            return ";" + nettoyer(po.getSourcePresumee()) + ";" + po.getNiveauTurbidite();
+        }
+        if (inc instanceof IncidentPenurie) {
+            return ";" + ((IncidentPenurie) inc).getBaisseDebitPourcentage();
+        }
+        return "";
+    }
+
+    private String nettoyer(String texte) {
+        return (texte != null) ? texte.replace(";", ",") : "";
+    }
+
+    private String champ(String[] p, int i, String defaut) {
+        return (p.length > i) ? p[i] : defaut;
+    }
+
+    private double champNombre(String[] p, int i, double defaut) {
+        try {
+            return (p.length > i) ? Double.parseDouble(p[i]) : defaut;
+        } catch (NumberFormatException e) {
+            return defaut;
+        }
     }
 
     public ArrayList<Incident> chargerIncidents(ArrayList<ZoneSurveillance> zones) {
@@ -245,12 +282,16 @@ public class PersistanceService {
                 StatutIncident statut = StatutIncident.valueOf(p[5]);
                 String desc = p[6];
                 Incident inc = null;
+                // Les anciens fichiers (sans les champs propres au type) restent lisibles.
                 if (type.equals("PollutionChimique")) {
-                    inc = new PollutionChimique(id, p[2], z, gravite, statut, desc);
+                    inc = new PollutionChimique(id, p[2], z, gravite, statut, desc,
+                            champ(p, 7, ""), champ(p, 8, ""));
                 } else if (type.equals("PollutionOrganique")) {
-                    inc = new PollutionOrganique(id, p[2], z, gravite, statut, desc);
+                    inc = new PollutionOrganique(id, p[2], z, gravite, statut, desc,
+                            champ(p, 7, ""), champNombre(p, 8, 0));
                 } else if (type.equals("IncidentPenurie")) {
-                    inc = new IncidentPenurie(id, p[2], z, gravite, statut, desc);
+                    inc = new IncidentPenurie(id, p[2], z, gravite, statut, desc,
+                            champNombre(p, 7, 0));
                 }
                 if (inc != null) {
                     incidents.add(inc);
@@ -288,7 +329,7 @@ public class PersistanceService {
                 int idInc = Integer.parseInt(p[2]);
                 Incident inc = trouverIncidentParId(incidents, idInc);
                 EquipeIntervention eq = trouverEquipeParNom(equipes, p[3]);
-                int priorite = Integer.parseInt(p[4]);
+                String priorite = p[4];   // « Urgente », « Haute », « Normale » ou « Basse »
                 StatutIntervention statut = StatutIntervention.valueOf(p[5]);
                 interventions.add(new Intervention(id, p[1], inc, eq, priorite, statut, p[6]));
             }
