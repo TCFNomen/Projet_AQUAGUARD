@@ -7,7 +7,7 @@ public class PollutionOrganique extends IncidentPollution {
         super();
     }
 
-    public PollutionOrganique(int id, String date, String zone, int gravite, StatutIncident statut,
+    public PollutionOrganique(int id, String date, ZoneSurveillance zone, int gravite, StatutIncident statut,
                               String description, String sourcePresumee, double niveauTurbidite) {
         super(id, date, zone, gravite, statut, description, sourcePresumee);
         this.niveauTurbidite = niveauTurbidite;
@@ -21,7 +21,7 @@ public class PollutionOrganique extends IncidentPollution {
 
     @Override
     public String genererConseil() {
-        return "Verifier les rejets agricoles ou domestiques autour de " + getZone()
+        return "Verifier les rejets agricoles ou domestiques autour de " + getNomZone()
                 + " (turbidite: " + niveauTurbidite + " NTU) et renforcer la filtration.";
     }
 

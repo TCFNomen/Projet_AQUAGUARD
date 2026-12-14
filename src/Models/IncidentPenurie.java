@@ -7,7 +7,7 @@ public class IncidentPenurie extends Incident {
         super();
     }
 
-    public IncidentPenurie(int id, String date, String zone, int gravite, StatutIncident statut,
+    public IncidentPenurie(int id, String date, ZoneSurveillance zone, int gravite, StatutIncident statut,
                            String description, double baisseDebitPourcentage) {
         super(id, date, zone, gravite, statut, description);
         this.baisseDebitPourcentage = baisseDebitPourcentage;
@@ -21,7 +21,7 @@ public class IncidentPenurie extends Incident {
 
     @Override
     public String genererConseil() {
-        return "Activer la distribution alternative ou le secours en eau pour " + getZone()
+        return "Activer la distribution alternative ou le secours en eau pour " + getNomZone()
                 + " (baisse de debit estimee: " + baisseDebitPourcentage + "%).";
     }
 
