@@ -340,7 +340,7 @@ public class PersistanceService {
     public void sauvegarderRapports(ArrayList<Rapport> rapports) {
         ArrayList<String> lignes = new ArrayList<>();
         for (Rapport r : rapports) {
-            String contenuPropre = r.getContenu().replace(";", ",").replace("\n", "|");
+            String contenuPropre = encoderContenu(r.getContenu());
             String ligne = r.getId() + ";"
                     + r.getTitre().replace(";", ",") + ";"
                     + r.getDateGeneration() + ";"
@@ -357,6 +357,34 @@ public class PersistanceService {
         sauvegarderLignes("rapports.txt", lignes);
     }
 
+    /**
+     * Le contenu d'un rapport tient sur plusieurs lignes : les retours à la ligne sont écrits « \n »
+     * (les « | » présents dans le texte des mesures et incidents sont ainsi conservés).
+     */
+    private String encoderContenu(String contenu) {
+        if (contenu == null) {
+            return "";
+        }
+        return contenu.replace("\\", "\\\\").replace(";", ",").replace("\r", "").replace("\n", "\\n");
+    }
+
+    private String decoderContenu(String texte) {
+        if (!texte.contains("\\")) {
+            return texte.replace("|", "\n");   // ancien format : retours à la ligne écrits « | »
+        }
+        StringBuilder resultat = new StringBuilder();
+        for (int i = 0; i < texte.length(); i++) {
+            char c = texte.charAt(i);
+            if (c == '\\' && i + 1 < texte.length()) {
+                char suivant = texte.charAt(++i);
+                resultat.append(suivant == 'n' ? '\n' : suivant);
+            } else {
+                resultat.append(c);
+            }
+        }
+        return resultat.toString();
+    }
+
     public ArrayList<Rapport> chargerRapports() {
         ArrayList<Rapport> rapports = new ArrayList<>();
         for (String ligne : chargerLignes("rapports.txt")) {
@@ -367,7 +395,7 @@ public class PersistanceService {
                 int nbA = Integer.parseInt(p[7]);
                 int nbInc = Integer.parseInt(p[8]);
                 int nbInt = Integer.parseInt(p[9]);
-                String contenu = p[10].replace("|", "\n");
+                String contenu = decoderContenu(p[10]);
                 rapports.add(new Rapport(id, p[1], p[2], p[3], p[4], p[5], nbM, nbA, nbInc, nbInt, contenu));
             }
         }
