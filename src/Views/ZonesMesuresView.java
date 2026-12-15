@@ -24,6 +24,8 @@ import javafx.scene.control.TableView;
 import javafx.scene.control.TextField;
 import javafx.scene.control.TitledPane;
 import javafx.scene.control.cell.PropertyValueFactory;
+import javafx.scene.control.Tab;
+import javafx.scene.control.TabPane;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
@@ -58,6 +60,11 @@ public class ZonesMesuresView {
     private TextField champLocalisation;
     private ComboBox<TypeZone> comboType;
     private Spinner<Integer> spinnerPriorite;
+    private TextField champLatitude;
+    private TextField champLongitude;
+
+    // Carte interactive des zones (onglet « Carte »)
+    private CarteZonesView carte;
 
     // Formulaire de mesure
     private TextField champPh;
@@ -92,7 +99,29 @@ public class ZonesMesuresView {
         lblMessage.setWrapText(true);
         lblMessage.setMinHeight(Region.USE_PREF_SIZE);
 
-        HBox contenu = new HBox(15, creerPanneauZones(), creerPanneauMesures());
+        // À droite : les mesures de la zone, et la carte de toutes les zones dans un second onglet
+        carte = new CarteZonesView(alerteService);
+        carte.setSurZoneChoisie(id -> {
+            ZoneSurveillance z = zoneService.trouverZoneParId(id);
+            if (z != null) {
+                listeZones.getSelectionModel().select(z);
+                listeZones.scrollTo(z);
+            }
+        });
+        TabPane onglets = new TabPane();
+        onglets.setTabClosingPolicy(TabPane.TabClosingPolicy.UNAVAILABLE);
+        onglets.getTabs().add(new Tab("Mesures", creerPanneauMesures()));
+        Label aideCarte = new Label("Zoom : molette ou + / −. Déplacement : faire glisser. Clic sur un symbole : choisir la zone.");
+        aideCarte.setStyle("-fx-text-fill: #555555;");
+        aideCarte.setWrapText(true);
+        aideCarte.setMinHeight(Region.USE_PREF_SIZE);
+        VBox panneauCarte = new VBox(8, aideCarte, carte.getVue());
+        VBox.setVgrow(panneauCarte.getChildren().get(1), Priority.ALWAYS);
+        panneauCarte.setPadding(new Insets(8, 0, 0, 0));
+        onglets.getTabs().add(new Tab("Carte", panneauCarte));
+        HBox.setHgrow(onglets, Priority.ALWAYS);
+
+        HBox contenu = new HBox(15, creerPanneauZones(), onglets);
         VBox.setVgrow(contenu, Priority.ALWAYS);
 
         VBox conteneur = new VBox(12, titre, lblMessage, contenu);
@@ -158,6 +187,12 @@ public class ZonesMesuresView {
         grille.addRow(1, new Label("Localisation :"), champLocalisation);
         grille.addRow(2, new Label("Type :"), comboType);
         grille.addRow(3, new Label("Priorité (1-5) :"), spinnerPriorite);
+        champLatitude = new TextField();
+        champLatitude.setPromptText("ex. 33,905 (facultatif)");
+        champLongitude = new TextField();
+        champLongitude.setPromptText("ex. 10,115 (facultatif)");
+        grille.addRow(4, new Label("Latitude :"), champLatitude);
+        grille.addRow(5, new Label("Longitude :"), champLongitude);
 
         Button btnAjouter = new Button("Ajouter");
         Button btnModifier = new Button("Modifier");
@@ -177,7 +212,8 @@ public class ZonesMesuresView {
     private void ajouterZone() {
         try {
             ZoneSurveillance z = zoneService.ajouterZone(champNomZone.getText(), champLocalisation.getText(),
-                    comboType.getValue(), spinnerPriorite.getValue());
+                    comboType.getValue(), spinnerPriorite.getValue(),
+                    lireCoordonnee(champLatitude, "latitude"), lireCoordonnee(champLongitude, "longitude"));
             rafraichirZones(zoneService.getZones());
             listeZones.getSelectionModel().select(z);
             viderFormulaireZone();
@@ -195,7 +231,8 @@ public class ZonesMesuresView {
         }
         try {
             zoneService.modifierZone(z, champNomZone.getText(), champLocalisation.getText(),
-                    comboType.getValue(), spinnerPriorite.getValue());
+                    comboType.getValue(), spinnerPriorite.getValue(),
+                    lireCoordonnee(champLatitude, "latitude"), lireCoordonnee(champLongitude, "longitude"));
             rafraichirZones(zoneService.getZones());
             listeZones.getSelectionModel().select(z);
             afficherSucces("Zone « " + z.getNom() + " » modifiée.");
@@ -230,6 +267,21 @@ public class ZonesMesuresView {
         champLocalisation.clear();
         comboType.setValue(TypeZone.PLAGE);
         spinnerPriorite.getValueFactory().setValue(3);
+        champLatitude.clear();
+        champLongitude.clear();
+    }
+
+    /** Lit une coordonnée facultative (vide = pas de position ; virgule ou point acceptés). */
+    private Double lireCoordonnee(TextField champ, String nom) {
+        String texte = champ.getText() == null ? "" : champ.getText().trim().replace(",", ".");
+        if (texte.isEmpty()) {
+            return null;
+        }
+        try {
+            return Double.parseDouble(texte);
+        } catch (NumberFormatException ex) {
+            throw new IllegalArgumentException("La " + nom + " doit être un nombre, par exemple 33,905.");
+        }
     }
 
     // ===================== Panneau de droite : mesures =====================
@@ -321,6 +373,7 @@ public class ZonesMesuresView {
             champTurbidite.clear();
             champConductivite.clear();
             afficherZone(zone);
+            rafraichirCarte();
             afficherResultat("Mesure n°" + m.getId() + " enregistrée pour « " + zone.getNom() + " ».", verifierSeuils(m));
         } catch (IllegalArgumentException ex) {
             afficherErreur(ex.getMessage());
@@ -335,6 +388,7 @@ public class ZonesMesuresView {
         }
         MesureEau m = zoneService.simulerMesure(zone);
         afficherZone(zone);
+        rafraichirCarte();
         afficherResultat("Mesure simulée n°" + m.getId() + " enregistrée pour « " + zone.getNom() + " » (pH "
                 + m.getPh() + ", turbidité " + m.getTurbidite() + " NTU, conductivité " + m.getConductivite() + " µS/cm).",
                 verifierSeuils(m));
@@ -396,9 +450,21 @@ public class ZonesMesuresView {
             listeZones.getSelectionModel().select(selection);
         }
         listeZones.refresh();
+        rafraichirCarte();
+    }
+
+    /** Met à jour les symboles de la carte (état de la dernière mesure de chaque zone). */
+    private void rafraichirCarte() {
+        if (carte != null) {
+            carte.afficherZones(zoneService.getZones());
+            carte.selectionner(listeZones.getSelectionModel().getSelectedItem());
+        }
     }
 
     private void afficherZone(ZoneSurveillance zone) {
+        if (carte != null) {
+            carte.selectionner(zone);   // la carte se centre sur la zone choisie
+        }
         if (zone == null) {
             lblZoneSelectionnee.setText("Aucune zone sélectionnée");
             tableMesures.getItems().clear();
@@ -418,6 +484,8 @@ public class ZonesMesuresView {
             champLocalisation.setText(zone.getLocalisation());
             comboType.setValue(zone.getType());
             spinnerPriorite.getValueFactory().setValue(zone.getPriorite());
+            champLatitude.setText(zone.aDesCoordonnees() ? String.valueOf(zone.getLatitude()).replace('.', ',') : "");
+            champLongitude.setText(zone.aDesCoordonnees() ? String.valueOf(zone.getLongitude()).replace('.', ',') : "");
         }
     }
 
