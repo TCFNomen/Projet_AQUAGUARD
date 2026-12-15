@@ -76,13 +76,28 @@ public class RapportService {
         return liste;
     }
 
+    /** Toutes les mesures, de la plus récente à la plus ancienne (toutes zones confondues). */
     public ArrayList<MesureEau> getDernieresMesures() {
-        ArrayList<MesureEau> toutes = zoneService.getMesures();
-        ArrayList<MesureEau> resultat = new ArrayList<>();
-        for (int i = toutes.size() - 1; i >= 0; i--) {
-            resultat.add(toutes.get(i));
-        }
+        ArrayList<MesureEau> resultat = new ArrayList<>(zoneService.getMesures());
+        // Tri par date puis par numéro : la liste n'est pas dans l'ordre du temps quand il y a plusieurs zones
+        resultat.sort((a, b) -> {
+            int c = b.getDate().compareTo(a.getDate());
+            return c != 0 ? c : Integer.compare(b.getId(), a.getId());
+        });
         return resultat;
+    }
+
+    // Accès aux services, pour le tableau de bord
+    public ZoneService getZoneService() {
+        return zoneService;
+    }
+
+    public AlerteService getAlerteService() {
+        return alerteService;
+    }
+
+    public InterventionService getInterventionService() {
+        return interventionService;
     }
 
     public ArrayList<MesureEau> filtrerMesures(String zone, String periode) {

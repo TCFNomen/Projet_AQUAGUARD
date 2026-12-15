@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Carte des zones</title>
+<link rel="stylesheet" href="leaflet.css">
+<style>
+  html, body, #carte { margin: 0; padding: 0; width: 100%; height: 100%; }
+  body { font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif; background: #DDE6E5; }
+  #carte { border-radius: 12px; }
+  .marqueur { width: 28px; height: 28px; border-radius: 14px; border: 2px solid #FFFFFF; box-sizing: border-box;
+              color: #FFFFFF; font: bold 13px/24px Arial, sans-serif; text-align: center; position: relative;
+              box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45); cursor: pointer;
+              -webkit-transition: -webkit-transform 0.15s ease-out; transition: transform 0.15s ease-out; }
+  .marqueur:hover { -webkit-transform: scale(1.25); transform: scale(1.25); }
+  .marqueur.alerte { background: #C8413A; }
+  .marqueur.avert  { background: #A86A12; }
+  .marqueur.ok     { background: #10706A; }
+  .marqueur.choisi { box-shadow: 0 0 0 3px #FFFFFF, 0 0 0 6px #0C2D3A, 0 2px 8px rgba(0, 0, 0, 0.5); }
+  /* Halo fixe autour des zones en alerte (une animation sans fin ferait ramer la carte dans JavaFX) */
+  .marqueur.alerte { box-shadow: 0 0 0 5px rgba(229, 103, 95, 0.35), 0 2px 6px rgba(0, 0, 0, 0.45); }
+  .marqueur.alerte.choisi { box-shadow: 0 0 0 3px #FFFFFF, 0 0 0 6px #0C2D3A, 0 0 0 11px rgba(229, 103, 95, 0.35); }
+
+  .repere { width: 22px; height: 22px; border-radius: 11px 11px 11px 0; background: #0C2D3A; border: 3px solid #FFFFFF;
+            box-sizing: border-box; -webkit-transform: rotate(-45deg); transform: rotate(-45deg);
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5); cursor: move; }
+
+  .leaflet-popup-content-wrapper { border-radius: 12px; }
+  .leaflet-popup-content { margin: 12px 14px; }
+  .fiche { min-width: 210px; font-size: 13px; color: #0C2D3A; }
+  .fiche .nom { font-size: 15px; font-weight: bold; margin-bottom: 1px; }
+  .fiche .lieu { color: #5B6B70; margin-bottom: 8px; }
+  .fiche .badges span { display: inline-block; font-size: 11px; font-weight: bold; padding: 2px 8px; border-radius: 999px;
+                        margin-right: 4px; background: #E4E8E9; color: #5B6B70; }
+  .fiche .badges span.alerte { background: #C8413A; color: #FFFFFF; }
+  .fiche .badges span.avert { background: #FBF1DC; color: #85540E; }
+  .fiche .badges span.ok { background: #DDEFEC; color: #0B5B56; }
+  .fiche .ligne { margin-top: 8px; font-size: 12px; color: #5B6B70; }
+  .fiche .ligne b { color: #0C2D3A; font-weight: 600; }
+  .fiche .coord { font-family: Consolas, Menlo, monospace; font-size: 12px; color: #0C2D3A; }
+
+  .legende { background: #FFFFFF; padding: 6px 10px; border-radius: 8px; font-size: 12px; color: #0C2D3A;
+             box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3); line-height: 18px; }
+  .legende span { font-weight: bold; }
+  .leaflet-tooltip { font-weight: 600; border-radius: 6px; }
+  .placement { cursor: crosshair; }
+  #hors-ligne { position: absolute; z-index: 1000; left: 50%; bottom: 44px; transform: translateX(-50%);
+                -webkit-transform: translateX(-50%); background: #FBE9E7; color: #7B241C;
+                padding: 8px 14px; border-radius: 8px; font-size: 13px; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3); }
+
+  /* Mode sombre : fond de carte sombre natif (pas de filtre CSS, trop lent dans JavaFX), fiches et légende sombres */
+  .sombre .leaflet-container { background: #0B1418; }
+  .sombre .leaflet-popup-content-wrapper, .sombre .leaflet-popup-tip { background: #26292B; }
+  .sombre .fiche, .sombre .fiche .ligne b, .sombre .fiche .coord { color: #F2F4F5; }
+  .sombre .fiche .lieu, .sombre .fiche .ligne { color: #A3ADB0; }
+  .sombre .fiche .badges span { background: #3A3A3C; color: #A3ADB0; }
+  .sombre .fiche .badges span.avert { background: #3A2E17; color: #E8B465; }
+  .sombre .fiche .badges span.ok { background: #16302D; color: #7CC4BA; }
+  .sombre .legende { background: #26292B; color: #F2F4F5; }
+  .sombre .leaflet-bar a { background: #26292B; color: #F2F4F5; border-bottom-color: #3A3A3C; }
+  .sombre .leaflet-control-attribution { background: rgba(28, 28, 30, 0.8); color: #A3ADB0; }
+  .sombre .leaflet-control-attribution a { color: #7CC4BA; }
+</style>
+</head>
+<body>
+<div id="carte"></div>
+<div id="hors-ligne" style="display: none">Fond de carte indisponible (pas de connexion Internet). Les zones restent affichées.</div>
+<script src="leaflet.js"></script>
+<script>
+  // Carte OpenStreetMap centrée sur le golfe de Gabès : zoom à la molette ou avec + / -, déplacement à la souris.
+  // Options allégées pour le navigateur de JavaFX : pas de fondu des tuiles, tuiles rechargées après le zoom.
+  var carte = L.map('carte', { zoomControl: true, fadeAnimation: false }).setView([33.89, 10.09], 12);
+  var OPTIONS_TUILES = { maxZoom: 19, updateWhenZooming: false, keepBuffer: 4 };
+  var tuiles = null;
+
+  // Fond OpenStreetMap (sans clé) ; en mode sombre, tuiles semi-transparentes sur un fond sombre :
+  // la carte devient sombre sans filtre CSS (trop lent dans JavaFX).
+  function choisirFond(sombre) {
+    if (tuiles) { carte.removeLayer(tuiles); }
+    var o = {}; for (var k in OPTIONS_TUILES) { o[k] = OPTIONS_TUILES[k]; }
+    o.attribution = '&copy; contributeurs <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>';
+    o.opacity = sombre ? 0.42 : 1;
+    tuiles = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', o);
+    tuiles.on('tileerror', function () { erreurs++; if (erreurs >= 3) { document.getElementById('hors-ligne').style.display = 'block'; } });
+    tuiles.on('tileload', function () { erreurs = 0; document.getElementById('hors-ligne').style.display = 'none'; });
+    tuiles.addTo(carte);
+    document.body.className = sombre ? 'sombre' : '';
+  }
+
+  // Sans Internet, les tuiles échouent : on le dit, les marqueurs restent visibles.
+  var erreurs = 0;
+  choisirFond(false);
+
+  var legende = L.control({ position: 'bottomleft' });
+  legende.onAdd = function () {
+    var div = L.DomUtil.create('div', 'legende');
+    div.innerHTML = '<span style="color:#E5675F">&#9650;</span> Alerte &nbsp; <span style="color:#D99A3D">&#9670;</span> Avertissement &nbsp; <span style="color:#4FB3A6">&#9679;</span> Normal';
+    return div;
+  };
+  legende.addTo(carte);
+
+  var calque = L.layerGroup().addTo(carte);
+  var marqueurs = {};
+  var SYMBOLES = { alerte: '▲', avert: '◆', ok: '●' };
+  var ETATS = { alerte: 'Alerte', avert: 'Avertissement', ok: 'Normal' };
+
+  function element(tag, classe, texte) {
+    var e = document.createElement(tag);
+    if (classe) { e.className = classe; }
+    if (texte !== undefined) { e.textContent = texte; }
+    return e;
+  }
+
+  function degres(v, pos, neg) { return Math.abs(v).toFixed(4).replace('.', ',') + '° ' + (v >= 0 ? pos : neg); }
+
+  // Fiche d'une zone, construite avec textContent (les noms saisis ne sont jamais interprétés comme du HTML)
+  function fiche(z) {
+    var div = element('div', 'fiche');
+    div.appendChild(element('div', 'nom', z.nom));
+    div.appendChild(element('div', 'lieu', z.lieu || 'Pas de description du lieu'));
+    var badges = element('div', 'badges');
+    badges.appendChild(element('span', '', z.type));
+    badges.appendChild(element('span', z.etat, SYMBOLES[z.etat] + ' ' + ETATS[z.etat]));
+    badges.appendChild(element('span', '', 'Priorité ' + z.priorite + '/5'));
+    div.appendChild(badges);
+    var etat = element('div', 'ligne'); etat.appendChild(element('b', '', z.resume)); div.appendChild(etat);
+    if (z.valeurs) { div.appendChild(element('div', 'ligne', z.valeurs)); }
+    div.appendChild(element('div', 'ligne coord', degres(z.lat, 'N', 'S') + '  ·  ' + degres(z.lon, 'E', 'O')));
+    return div;
+  }
+
+  // Appelée par Java avec la liste des zones placées
+  function afficherZones(zones, recentrer) {
+    carte.closePopup();
+    calque.clearLayers();
+    marqueurs = {};
+    var bornes = [];
+    for (var i = 0; i < zones.length; i++) {
+      (function (z) {
+        var icone = L.divIcon({ className: '', iconSize: [28, 28], iconAnchor: [14, 14], popupAnchor: [0, -16],
+                                html: '<div class="marqueur ' + z.etat + '">' + SYMBOLES[z.etat] + '</div>' });
+        var m = L.marker([z.lat, z.lon], { icon: icone, title: z.nom + ' : ' + z.resume, keyboard: true, riseOnHover: true });
+        m.bindPopup(fiche(z));
+        m.bindTooltip(z.nom, { direction: 'top', offset: [0, -16] });
+        // Prévenir Java qu'une zone a été choisie sur la carte
+        m.on('click', function () { alert('zone:' + z.id); });
+        m.addTo(calque);
+        marqueurs[z.id] = m;
+        bornes.push([z.lat, z.lon]);
+      })(zones[i]);
+    }
+    if (recentrer && bornes.length > 0) {
+      carte.fitBounds(bornes, { padding: [50, 50], maxZoom: 13 });
+    }
+  }
+
+  // Appelée par Java quand une zone est choisie dans la liste
+  function selectionner(id) {
+    for (var cle in marqueurs) {
+      var el = marqueurs[cle].getElement && marqueurs[cle].getElement();
+      if (el && el.firstChild) { el.firstChild.className = el.firstChild.className.replace(' choisi', '') + (String(cle) === String(id) ? ' choisi' : ''); }
+    }
+    var m = marqueurs[id];
+    carte.closePopup();
+    if (!m) { return; }
+    carte.setView(m.getLatLng(), Math.max(carte.getZoom(), 13));
+    m.openPopup();
+  }
+
+  // ---- Placement d'une zone (administrateur) : clic sur la carte, repère déplaçable ----
+  var placement = false;
+  var repere = null;
+
+  function activerPlacement(oui) {
+    placement = oui;
+    var c = document.getElementById('carte');
+    c.className = c.className.replace(' placement', '') + (oui ? ' placement' : '');
+  }
+
+  function envoyerPosition(p) { alert('position:' + p.lat.toFixed(5) + '/' + p.lng.toFixed(5)); }
+
+  // Appelée par Java (null : retire le repère)
+  function placerRepere(lat, lon) {
+    if (lat === null || lon === null) {
+      if (repere) { carte.removeLayer(repere); repere = null; }
+      return;
+    }
+    if (!repere) {
+      var icone = L.divIcon({ className: '', iconSize: [22, 22], iconAnchor: [11, 22], html: '<div class="repere"></div>' });
+      repere = L.marker([lat, lon], { icon: icone, draggable: true, zIndexOffset: 1000, title: 'Nouvelle position' }).addTo(carte);
+      repere.bindTooltip('Nouvelle position : faites-moi glisser', { direction: 'top', offset: [0, -24] });
+      repere.on('dragend', function () { envoyerPosition(repere.getLatLng()); });
+    } else {
+      repere.setLatLng([lat, lon]);
+    }
+    if (!carte.getBounds().contains(repere.getLatLng())) { carte.panTo(repere.getLatLng()); }
+  }
+
+  carte.on('click', function (e) {
+    if (!placement) { return; }
+    placerRepere(e.latlng.lat, e.latlng.lng);
+    envoyerPosition(e.latlng);
+  });
+</script>
+</body>
+</html>

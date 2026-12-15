@@ -27,10 +27,10 @@ public class ListeAlertesView {
 
     public VBox getVue() {
         Label titre = new Label("Liste des alertes");
-        titre.setStyle("-fx-font-size: 20px; -fx-font-weight: bold; -fx-text-fill: #1E3A5F;");
+        titre.setStyle("-fx-font-size: 22px; -fx-font-weight: bold; -fx-text-fill: -ag-encre;");
 
         Label note = new Label("Une alerte est un signal d'aide à la vérification, pas un diagnostic sanitaire.");
-        note.setStyle("-fx-text-fill: #555555;");
+        note.setStyle("-fx-text-fill: -ag-texte-2;");
 
         listeVue = new ListView<Alerte>();
         listeVue.setPrefHeight(300);
@@ -47,11 +47,11 @@ public class ListeAlertesView {
         barreFiltre.setAlignment(Pos.CENTER_LEFT);
 
         Button btnValider = new Button("Valider (vrai problème)");
-        btnValider.setStyle("-fx-background-color: #1E3A5F; -fx-text-fill: white; -fx-font-weight: bold;");
+        btnValider.setStyle("-fx-background-color: -ag-bouton-principal; -fx-text-fill: white; -fx-font-weight: bold;");
         btnValider.setOnAction(e -> validerSelection());
 
         Button btnIgnorer = new Button("Ignorer (fausse alerte)");
-        btnIgnorer.setStyle("-fx-background-color: #7F8C8D; -fx-text-fill: white;");
+        btnIgnorer.setStyle("-fx-background-color: -ag-bouton; -fx-text-fill: -ag-encre;");
         btnIgnorer.setOnAction(e -> ignorerSelection());
 
         Button btnActualiser = new Button("Actualiser");
@@ -126,12 +126,12 @@ public class ListeAlertesView {
     }
 
     private void afficherErreur(String message) {
-        messageStatut.setStyle("-fx-text-fill: red;");
+        messageStatut.setStyle("-fx-text-fill: -ag-corail-texte; -fx-font-weight: bold;");
         messageStatut.setText(message);
     }
 
     private void afficherSucces(String message) {
-        messageStatut.setStyle("-fx-text-fill: green;");
+        messageStatut.setStyle("-fx-text-fill: -ag-ok-texte; -fx-font-weight: bold;");
         messageStatut.setText(message);
     }
 }

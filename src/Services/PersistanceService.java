@@ -1,10 +1,15 @@
 package Services;
-import java.io.BufferedReader;
 import java.io.BufferedWriter;
 import java.io.File;
-import java.io.FileReader;
-import java.io.FileWriter;
+import java.io.FileOutputStream;
 import java.io.IOException;
+import java.io.OutputStreamWriter;
+import java.nio.ByteBuffer;
+import java.nio.charset.CharacterCodingException;
+import java.nio.charset.Charset;
+import java.nio.charset.CodingErrorAction;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.util.ArrayList;
 import Models.Administrateur;
 import Models.*;
@@ -20,14 +25,19 @@ public class PersistanceService {
         }
     }
 
+    /** Dossier des fichiers de données (data). */
+    public String getDossier() {
+        return dossier;
+    }
+
     public void sauvegarderLignes(String nomFichier, ArrayList<String> lignes) {
-        try {
-            BufferedWriter bw = new BufferedWriter(new FileWriter(dossier + "/" + nomFichier));
+        // UTF-8 : les accents (« Membre d'équipe », « Zone côtière ») sont identiques sur tous les ordinateurs
+        try (BufferedWriter bw = new BufferedWriter(new OutputStreamWriter(
+                new FileOutputStream(dossier + "/" + nomFichier), StandardCharsets.UTF_8))) {
             for (String ligne : lignes) {
                 bw.write(ligne);
                 bw.newLine();
             }
-            bw.close();
         } catch (IOException e) {
             System.out.println("Erreur sauvegarde : " + e.getMessage());
         }
@@ -39,17 +49,28 @@ public class PersistanceService {
         if (!fichier.exists()) {
             return lignes;
         }
+        byte[] octets;
         try {
-            BufferedReader br = new BufferedReader(new FileReader(fichier));
-            String ligne;
-            while ((ligne = br.readLine()) != null) {
-                if (!ligne.trim().isEmpty()) {
-                    lignes.add(ligne);
-                }
-            }
-            br.close();
+            octets = Files.readAllBytes(fichier.toPath());
         } catch (IOException e) {
             System.out.println("Erreur chargement : " + e.getMessage());
+            return lignes;
+        }
+        String texte;
+        try {
+            texte = StandardCharsets.UTF_8.newDecoder().onMalformedInput(CodingErrorAction.REPORT)
+                    .decode(ByteBuffer.wrap(octets)).toString();
+        } catch (CharacterCodingException e) {
+            // fichier écrit par une ancienne version sous Windows (encodage Windows-1252)
+            texte = new String(octets, Charset.forName("windows-1252"));
+        }
+        if (texte.startsWith("\uFEFF")) {
+            texte = texte.substring(1);
+        }
+        for (String ligne : texte.split("\r?\n")) {
+            if (!ligne.trim().isEmpty()) {
+                lignes.add(ligne);
+            }
         }
         return lignes;
     }
@@ -75,19 +96,23 @@ public class PersistanceService {
     public ArrayList<Utilisateur> chargerUtilisateurs() {
         ArrayList<Utilisateur> utilisateurs = new ArrayList<>();
         for (String ligne : chargerLignes("utilisateurs.txt")) {
-            String[] p = ligne.split(";", -1);
-            if (p.length >= 6) {
-                int id = Integer.parseInt(p[0]);
-                String role = p[1];
-                if (role.equals("Administrateur")) {
-                    utilisateurs.add(new Administrateur(id, p[2], p[3], p[4]));
-                } else if (role.equals("Agent de surveillance")) {
-                    utilisateurs.add(new AgentSurveillance(id, p[2], p[3], p[4], p[5]));
-                } else if (role.equals("Responsable environnemental")) {
-                    utilisateurs.add(new ResponsableEnvironnemental(id, p[2], p[3], p[4]));
-                } else if (role.equals("Membre d'équipe")) {
-                    utilisateurs.add(new MembreEquipe(id, p[2], p[3], p[4]));
+            try {
+                String[] p = ligne.split(";", -1);
+                if (p.length >= 6) {
+                    int id = Integer.parseInt(p[0]);
+                    String role = p[1];
+                    if (role.equals("Administrateur")) {
+                        utilisateurs.add(new Administrateur(id, p[2], p[3], p[4]));
+                    } else if (role.equals("Agent de surveillance")) {
+                        utilisateurs.add(new AgentSurveillance(id, p[2], p[3], p[4], p[5]));
+                    } else if (role.equals("Responsable environnemental")) {
+                        utilisateurs.add(new ResponsableEnvironnemental(id, p[2], p[3], p[4]));
+                    } else if (role.equals("Membre d'équipe")) {
+                        utilisateurs.add(new MembreEquipe(id, p[2], p[3], p[4]));
+                    }
                 }
+            } catch (RuntimeException e) {
+                System.out.println("Ligne illisible ignorée dans utilisateurs.txt : " + ligne);
             }
         }
         return utilisateurs;
@@ -100,7 +125,8 @@ public class PersistanceService {
                     + z.getNom() + ";"
                     + z.getLocalisation() + ";"
                     + z.getType().name() + ";"
-                    + z.getPriorite();
+                    + z.getPriorite() + ";"
+                    + (z.aDesCoordonnees() ? z.getLatitude() + ";" + z.getLongitude() : ";");
             lignes.add(ligne);
         }
         sauvegarderLignes("zones.txt", lignes);
@@ -109,12 +135,25 @@ public class PersistanceService {
     public ArrayList<ZoneSurveillance> chargerZones() {
         ArrayList<ZoneSurveillance> zones = new ArrayList<>();
         for (String ligne : chargerLignes("zones.txt")) {
-            String[] p = ligne.split(";", -1);
-            if (p.length >= 5) {
-                int id = Integer.parseInt(p[0]);
-                TypeZone type = TypeZone.valueOf(p[3]);
-                int priorite = Integer.parseInt(p[4]);
-                zones.add(new ZoneSurveillance(id, p[1], p[2], type, priorite));
+            try {
+                String[] p = ligne.split(";", -1);
+                if (p.length >= 5) {
+                    int id = Integer.parseInt(p[0]);
+                    TypeZone type = TypeZone.valueOf(p[3]);
+                    int priorite = Integer.parseInt(p[4]);
+                    ZoneSurveillance z = new ZoneSurveillance(id, p[1], p[2], type, priorite);
+                    // Coordonnées (colonnes 6 et 7) : absentes dans les anciens fichiers
+                    if (p.length >= 7 && !p[5].isEmpty() && !p[6].isEmpty()) {
+                        try {
+                            z.setCoordonnees(Double.parseDouble(p[5]), Double.parseDouble(p[6]));
+                        } catch (IllegalArgumentException e) {
+                            // coordonnées illisibles : la zone reste sans position
+                        }
+                    }
+                    zones.add(z);
+                }
+            } catch (RuntimeException e) {
+                System.out.println("Ligne illisible ignorée dans zones.txt : " + ligne);
             }
         }
         return zones;
@@ -140,17 +179,21 @@ public class PersistanceService {
     public ArrayList<MesureEau> chargerMesures(ArrayList<ZoneSurveillance> zones) {
         ArrayList<MesureEau> mesures = new ArrayList<>();
         for (String ligne : chargerLignes("mesures.txt")) {
-            String[] p = ligne.split(";", -1);
-            if (p.length >= 7) {
-                int id = Integer.parseInt(p[0]);
-                ZoneSurveillance z = trouverZoneParNom(zones, p[2]);
-                double ph = Double.parseDouble(p[3]);
-                double temp = Double.parseDouble(p[4]);
-                double turb = Double.parseDouble(p[5]);
-                double cond = Double.parseDouble(p[6]);
-                // 8e champ facultatif : compatibilité avec les anciens fichiers sans « simulee ».
-                boolean simulee = p.length >= 8 && Boolean.parseBoolean(p[7]);
-                mesures.add(new MesureEau(id, p[1], z, ph, temp, turb, cond, simulee));
+            try {
+                String[] p = ligne.split(";", -1);
+                if (p.length >= 7) {
+                    int id = Integer.parseInt(p[0]);
+                    ZoneSurveillance z = trouverZoneParNom(zones, p[2]);
+                    double ph = Double.parseDouble(p[3]);
+                    double temp = Double.parseDouble(p[4]);
+                    double turb = Double.parseDouble(p[5]);
+                    double cond = Double.parseDouble(p[6]);
+                    // 8e champ facultatif : compatibilité avec les anciens fichiers sans « simulee ».
+                    boolean simulee = p.length >= 8 && Boolean.parseBoolean(p[7]);
+                    mesures.add(new MesureEau(id, p[1], z, ph, temp, turb, cond, simulee));
+                }
+            } catch (RuntimeException e) {
+                System.out.println("Ligne illisible ignorée dans mesures.txt : " + ligne);
             }
         }
         return mesures;
@@ -171,13 +214,17 @@ public class PersistanceService {
     public ArrayList<Seuil> chargerSeuils() {
         ArrayList<Seuil> seuils = new ArrayList<>();
         for (String ligne : chargerLignes("seuils.txt")) {
-            String[] p = ligne.split(";", -1);
-            if (p.length >= 4) {
-                int id = Integer.parseInt(p[0]);
-                Parametre param = Parametre.valueOf(p[1]);
-                double min = Double.parseDouble(p[2]);
-                double max = Double.parseDouble(p[3]);
-                seuils.add(new Seuil(id, param, min, max));
+            try {
+                String[] p = ligne.split(";", -1);
+                if (p.length >= 4) {
+                    int id = Integer.parseInt(p[0]);
+                    Parametre param = Parametre.valueOf(p[1]);
+                    double min = Double.parseDouble(p[2]);
+                    double max = Double.parseDouble(p[3]);
+                    seuils.add(new Seuil(id, param, min, max));
+                }
+            } catch (RuntimeException e) {
+                System.out.println("Ligne illisible ignorée dans seuils.txt : " + ligne);
             }
         }
         return seuils;
@@ -202,15 +249,19 @@ public class PersistanceService {
     public ArrayList<Alerte> chargerAlertes(ArrayList<ZoneSurveillance> zones) {
         ArrayList<Alerte> alertes = new ArrayList<>();
         for (String ligne : chargerLignes("alertes.txt")) {
-            String[] p = ligne.split(";", -1);
-            if (p.length >= 7) {
-                int id = Integer.parseInt(p[0]);
-                ZoneSurveillance z = trouverZoneParNom(zones, p[2]);
-                Parametre param = Parametre.valueOf(p[3]);
-                double valeur = Double.parseDouble(p[4]);
-                NiveauAlerte niveau = NiveauAlerte.valueOf(p[5]);
-                EtatAlerte etat = EtatAlerte.valueOf(p[6]);
-                alertes.add(new Alerte(id, p[1], z, param, valeur, niveau, etat));
+            try {
+                String[] p = ligne.split(";", -1);
+                if (p.length >= 7) {
+                    int id = Integer.parseInt(p[0]);
+                    ZoneSurveillance z = trouverZoneParNom(zones, p[2]);
+                    Parametre param = Parametre.valueOf(p[3]);
+                    double valeur = Double.parseDouble(p[4]);
+                    NiveauAlerte niveau = NiveauAlerte.valueOf(p[5]);
+                    EtatAlerte etat = EtatAlerte.valueOf(p[6]);
+                    alertes.add(new Alerte(id, p[1], z, param, valeur, niveau, etat));
+                }
+            } catch (RuntimeException e) {
+                System.out.println("Ligne illisible ignorée dans alertes.txt : " + ligne);
             }
         }
         return alertes;
@@ -273,29 +324,33 @@ public class PersistanceService {
     public ArrayList<Incident> chargerIncidents(ArrayList<ZoneSurveillance> zones) {
         ArrayList<Incident> incidents = new ArrayList<>();
         for (String ligne : chargerLignes("incidents.txt")) {
-            String[] p = ligne.split(";", -1);
-            if (p.length >= 7) {
-                int id = Integer.parseInt(p[0]);
-                String type = p[1];
-                ZoneSurveillance z = trouverZoneParNom(zones, p[3]);
-                int gravite = Integer.parseInt(p[4]);
-                StatutIncident statut = StatutIncident.valueOf(p[5]);
-                String desc = p[6];
-                Incident inc = null;
-                // Les anciens fichiers (sans les champs propres au type) restent lisibles.
-                if (type.equals("PollutionChimique")) {
-                    inc = new PollutionChimique(id, p[2], z, gravite, statut, desc,
-                            champ(p, 7, ""), champ(p, 8, ""));
-                } else if (type.equals("PollutionOrganique")) {
-                    inc = new PollutionOrganique(id, p[2], z, gravite, statut, desc,
-                            champ(p, 7, ""), champNombre(p, 8, 0));
-                } else if (type.equals("IncidentPenurie")) {
-                    inc = new IncidentPenurie(id, p[2], z, gravite, statut, desc,
-                            champNombre(p, 7, 0));
+            try {
+                String[] p = ligne.split(";", -1);
+                if (p.length >= 7) {
+                    int id = Integer.parseInt(p[0]);
+                    String type = p[1];
+                    ZoneSurveillance z = trouverZoneParNom(zones, p[3]);
+                    int gravite = Integer.parseInt(p[4]);
+                    StatutIncident statut = StatutIncident.valueOf(p[5]);
+                    String desc = p[6];
+                    Incident inc = null;
+                    // Les anciens fichiers (sans les champs propres au type) restent lisibles.
+                    if (type.equals("PollutionChimique")) {
+                        inc = new PollutionChimique(id, p[2], z, gravite, statut, desc,
+                                champ(p, 7, ""), champ(p, 8, ""));
+                    } else if (type.equals("PollutionOrganique")) {
+                        inc = new PollutionOrganique(id, p[2], z, gravite, statut, desc,
+                                champ(p, 7, ""), champNombre(p, 8, 0));
+                    } else if (type.equals("IncidentPenurie")) {
+                        inc = new IncidentPenurie(id, p[2], z, gravite, statut, desc,
+                                champNombre(p, 7, 0));
+                    }
+                    if (inc != null) {
+                        incidents.add(inc);
+                    }
                 }
-                if (inc != null) {
-                    incidents.add(inc);
-                }
+            } catch (RuntimeException e) {
+                System.out.println("Ligne illisible ignorée dans incidents.txt : " + ligne);
             }
         }
         return incidents;
@@ -306,7 +361,7 @@ public class PersistanceService {
         for (Intervention itv : interventions) {
             int idInc = (itv.getIncident() != null) ? itv.getIncident().getId() : 0;
             String nomEquipe = (itv.getEquipe() != null) ? itv.getEquipe().getNom() : "";
-            String cr = (itv.getCompteRendu() != null) ? itv.getCompteRendu().replace(";", ",") : "";
+            String cr = (itv.getCompteRendu() != null) ? encoderContenu(itv.getCompteRendu()) : "";
             String ligne = itv.getId() + ";"
                     + itv.getDate() + ";"
                     + idInc + ";"
@@ -323,15 +378,19 @@ public class PersistanceService {
                                                         ArrayList<EquipeIntervention> equipes) {
         ArrayList<Intervention> interventions = new ArrayList<>();
         for (String ligne : chargerLignes("interventions.txt")) {
-            String[] p = ligne.split(";", -1);
-            if (p.length >= 7) {
-                int id = Integer.parseInt(p[0]);
-                int idInc = Integer.parseInt(p[2]);
-                Incident inc = trouverIncidentParId(incidents, idInc);
-                EquipeIntervention eq = trouverEquipeParNom(equipes, p[3]);
-                String priorite = p[4];   // « Urgente », « Haute », « Normale » ou « Basse »
-                StatutIntervention statut = StatutIntervention.valueOf(p[5]);
-                interventions.add(new Intervention(id, p[1], inc, eq, priorite, statut, p[6]));
+            try {
+                String[] p = ligne.split(";", -1);
+                if (p.length >= 7) {
+                    int id = Integer.parseInt(p[0]);
+                    int idInc = Integer.parseInt(p[2]);
+                    Incident inc = trouverIncidentParId(incidents, idInc);
+                    EquipeIntervention eq = trouverEquipeParNom(equipes, p[3]);
+                    String priorite = p[4];   // « Urgente », « Haute », « Normale » ou « Basse »
+                    StatutIntervention statut = StatutIntervention.valueOf(p[5]);
+                    interventions.add(new Intervention(id, p[1], inc, eq, priorite, statut, p[6].contains("\\") ? decoderContenu(p[6]) : p[6]));
+                }
+            } catch (RuntimeException e) {
+                System.out.println("Ligne illisible ignorée dans interventions.txt : " + ligne);
             }
         }
         return interventions;
@@ -388,15 +447,19 @@ public class PersistanceService {
     public ArrayList<Rapport> chargerRapports() {
         ArrayList<Rapport> rapports = new ArrayList<>();
         for (String ligne : chargerLignes("rapports.txt")) {
-            String[] p = ligne.split(";", -1);
-            if (p.length >= 11) {
-                int id = Integer.parseInt(p[0]);
-                int nbM = Integer.parseInt(p[6]);
-                int nbA = Integer.parseInt(p[7]);
-                int nbInc = Integer.parseInt(p[8]);
-                int nbInt = Integer.parseInt(p[9]);
-                String contenu = decoderContenu(p[10]);
-                rapports.add(new Rapport(id, p[1], p[2], p[3], p[4], p[5], nbM, nbA, nbInc, nbInt, contenu));
+            try {
+                String[] p = ligne.split(";", -1);
+                if (p.length >= 11) {
+                    int id = Integer.parseInt(p[0]);
+                    int nbM = Integer.parseInt(p[6]);
+                    int nbA = Integer.parseInt(p[7]);
+                    int nbInc = Integer.parseInt(p[8]);
+                    int nbInt = Integer.parseInt(p[9]);
+                    String contenu = decoderContenu(p[10]);
+                    rapports.add(new Rapport(id, p[1], p[2], p[3], p[4], p[5], nbM, nbA, nbInc, nbInt, contenu));
+                }
+            } catch (RuntimeException e) {
+                System.out.println("Ligne illisible ignorée dans rapports.txt : " + ligne);
             }
         }
         return rapports;

@@ -25,6 +25,15 @@ public class InterventionsView {
     private ListView<Intervention> listeInterventions;
     private ListView<Intervention> listeMesMissions;
 
+    // Un membre d'équipe ne voit que ses missions : la planification est réservée au responsable
+    private boolean peutPlanifier = true;
+
+    public InterventionsView(InterventionService interventionService, IncidentService incidentService,
+                             Models.Utilisateur utilisateur) {
+        this(interventionService, incidentService);
+        this.peutPlanifier = utilisateur == null || !"Membre d'équipe".equals(utilisateur.getRole());
+    }
+
     public InterventionsView(InterventionService interventionService, IncidentService incidentService) {
         this.interventionService = interventionService;
         this.incidentService = incidentService;
@@ -56,6 +65,11 @@ public class InterventionsView {
 
         Button btnCreer = new Button("Créer et affecter");
         btnCreer.setOnAction(e -> {
+            if (cbIncident.getValue() != null && this.interventionService.aUneInterventionActive(cbIncident.getValue())) {
+                afficherMessage(Alert.AlertType.WARNING,
+                        "Cet incident a déjà une intervention planifiée ou en cours : mettez-la à jour plutôt que d'en créer une autre.");
+                return;
+            }
             boolean ok = this.interventionService.creerIntervention(
                     cbIncident.getValue(),
                     cbEquipe.getValue(),
@@ -132,7 +146,11 @@ public class InterventionsView {
         Tab tabMissions = new Tab("Mes missions", boxMissions);
         tabMissions.setClosable(false);
 
-        tabPane.getTabs().addAll(tabAffectation, tabMissions);
+        if (peutPlanifier) {
+            tabPane.getTabs().addAll(tabAffectation, tabMissions);
+        } else {
+            tabPane.getTabs().add(tabMissions);
+        }
         rafraichirListes(null);
 
         return new VBox(tabPane);

@@ -1,0 +1,352 @@
+/*
+ * Aquaguard - thème de l'application (style macOS, couleurs de la marque).
+ * Chargé pour chaque fenêtre par Theme.appliquer(scene).
+ *
+ * Charte : eau profonde #0C2D3A (texte), lagune #10706A (actions, sélection), écume #F7F9F9 (fond),
+ * corail #C8413A (alerte), ambre #A86A12 (avertissement). Contrastes du texte >= 4,5:1.
+ */
+
+.root {
+    -ag-encre: #0C2D3A;
+    -ag-texte-2: #5B6B70;
+    -ag-lagune: #10706A;
+    -ag-lagune-fonce: #0B524D;
+    -ag-lagune-pale: #D3E6E3;
+    -ag-fond: #F7F9F9;
+    -ag-surface: #FFFFFF;
+    -ag-laterale: #EEF3F2;
+    -ag-separateur: #DCE3E2;
+    -ag-champ: #6B8A87;
+    -ag-corail: #C8413A;
+    -ag-corail-texte: #B3362F;
+    -ag-ambre-texte: #85540E;
+    -ag-ok-texte: #0B5B56;
+    -ag-bouton-principal: #10706A;
+    -ag-bouton: #E4E8E9;
+    -ag-segment-actif: #FFFFFF;
+    -ag-bouton-survol: #D8DEDF;
+    -ag-bouton-appui: #C9D1D2;
+    -ag-survol: #F0F5F4;
+    -ag-ligne: #EEF1F1;
+    -ag-laterale-survol: #E1E9E8;
+    -ag-indice: #5F6E72;
+    -ag-pouce: #C5CED0;
+    -ag-ambre-fond: #FBF1DC;
+    -ag-ok-fond: #DDEFEC;
+    -ag-ambre-trait: #A86A12;
+    -ag-corail-fond: #FBE9E7;
+
+    /* couleurs de base de JavaFX (Modena), déduites du thème */
+    -fx-base: -ag-bouton;
+    -fx-background: -ag-fond;
+    -fx-control-inner-background: -ag-surface;
+    -fx-text-background-color: -ag-encre;
+    -fx-text-inner-color: -ag-encre;
+
+    -fx-font-family: "System";
+    -fx-font-size: 13px;
+    -fx-background-color: -ag-fond;
+    -fx-text-base-color: -ag-encre;
+    -fx-accent: -ag-lagune;
+    -fx-focus-color: -ag-lagune;
+    -fx-faint-focus-color: #10706A22;
+    -fx-selection-bar: -ag-lagune;
+    -fx-selection-bar-non-focused: #9FCFC7;
+    -fx-cell-focus-inner-border: transparent;
+}
+
+/* ---------- Boutons : gris clair par défaut, lagune pour l'action principale ---------- */
+.button {
+    -fx-background-color: -ag-bouton;
+    -fx-background-radius: 7;
+    -fx-background-insets: 0;
+    -fx-padding: 5 14 5 14;
+    -fx-text-fill: -ag-encre;
+    -fx-cursor: hand;
+}
+.button:hover { -fx-background-color: -ag-bouton-survol; }
+.button:pressed { -fx-background-color: -ag-bouton-appui; }
+.button:focused { -fx-background-color: -ag-lagune, -ag-bouton; -fx-background-insets: 0, 2; }
+.button:default, .bouton-principal {
+    -fx-background-color: -ag-bouton-principal;
+    -fx-text-fill: white;
+    -fx-font-weight: bold;
+}
+.button:default:hover, .bouton-principal:hover { -fx-background-color: -ag-lagune-fonce; }
+.button:default:focused, .bouton-principal:focused { -fx-background-color: -ag-encre, -ag-bouton-principal; -fx-background-insets: 0, 2; }
+.bouton-discret { -fx-background-color: transparent; -fx-text-fill: -ag-lagune-fonce; }
+.bouton-discret:hover { -fx-background-color: -ag-bouton; }
+
+/* ---------- Champs ---------- */
+.text-field, .password-field, .text-area, .combo-box, .spinner, .date-picker {
+    -fx-background-color: -ag-champ, -ag-surface;
+    -fx-background-insets: 0, 1;
+    -fx-background-radius: 6, 5;
+    -fx-prompt-text-fill: -ag-indice;
+}
+.text-field, .password-field { -fx-padding: 5 8 5 8; }
+.text-area .content { -fx-background-color: -ag-surface; -fx-background-radius: 5; }
+.text-field:focused, .password-field:focused, .text-area:focused, .combo-box:focused, .spinner:focused {
+    -fx-background-color: -ag-lagune, -ag-surface;
+    -fx-background-insets: 0, 2;
+}
+.combo-box > .list-cell, .combo-box > .list-cell:filled:selected, .combo-box > .list-cell:filled:hover {
+    -fx-background-color: transparent; -fx-text-fill: -ag-encre; -fx-padding: 4 8 4 8;
+}
+.combo-box > .arrow-button { -fx-background-color: transparent; }
+.spinner .text-field { -fx-background-color: transparent; }
+
+/* ---------- Listes et tableaux : boîtes groupées blanches, sélection lagune ---------- */
+.list-view, .table-view {
+    -fx-background-color: -ag-separateur, -ag-surface;
+    -fx-background-insets: 0, 1;
+    -fx-background-radius: 10, 9;
+    -fx-padding: 1;
+}
+.list-cell { -fx-background-color: -ag-surface; -fx-text-fill: -ag-encre; -fx-padding: 7 10 7 10; }
+.list-cell:filled:hover { -fx-background-color: -ag-survol; }
+.list-cell:filled:selected, .table-row-cell:filled:selected {
+    -fx-background-color: -ag-bouton-principal;
+    -fx-background-radius: 6;
+    -fx-text-fill: white;
+}
+.table-row-cell:filled:selected .table-cell { -fx-text-fill: white; }
+.table-view .column-header-background { -fx-background-color: -ag-surface; -fx-background-radius: 9 9 0 0; }
+.table-view .column-header, .table-view .filler {
+    -fx-background-color: transparent;
+    -fx-border-color: transparent transparent -ag-separateur transparent;
+}
+.table-view .column-header .label { -fx-text-fill: -ag-texte-2; -fx-font-weight: bold; -fx-font-size: 12px; -fx-alignment: center-left; }
+.table-row-cell { -fx-background-color: -ag-surface; -fx-border-color: transparent transparent -ag-ligne transparent; -fx-cell-size: 30px; }
+.table-cell { -fx-text-fill: -ag-encre; -fx-padding: 0 10 0 10; }
+.list-view .placeholder .label, .table-view .placeholder .label { -fx-text-fill: -ag-texte-2; }
+
+/* ---------- Onglets : contrôle segmenté en capsule ---------- */
+.tab-pane > .tab-header-area { -fx-padding: 0 0 10 0; }
+.tab-pane > .tab-header-area > .tab-header-background { -fx-background-color: transparent; }
+.tab-pane > .tab-header-area > .headers-region {
+    -fx-background-color: -ag-bouton;
+    -fx-background-radius: 999;
+    -fx-padding: 2;
+}
+.tab-pane .tab {
+    -fx-background-color: transparent;
+    -fx-background-radius: 999;
+    -fx-padding: 3 16 3 16;
+    -fx-cursor: hand;
+}
+.tab-pane .tab:selected {
+    -fx-background-color: -ag-surface;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.15), 3, 0, 0, 1);
+}
+.tab-pane .tab .tab-label { -fx-text-fill: -ag-encre; }
+.tab-pane .tab:selected .tab-label { -fx-font-weight: bold; }
+.tab-pane .tab:selected .focus-indicator { -fx-border-color: transparent; }
+
+/* ---------- Panneaux repliables : boîte groupée ---------- */
+.titled-pane > .title { -fx-background-color: transparent; -fx-padding: 4 2 4 2; }
+.titled-pane > .title > .text { -fx-font-weight: bold; -fx-fill: -ag-encre; }
+.titled-pane > .content {
+    -fx-background-color: -ag-surface;
+    -fx-background-radius: 10;
+    -fx-border-color: -ag-separateur;
+    -fx-border-radius: 10;
+    -fx-padding: 12;
+}
+
+/* ---------- Barres de défilement fines ---------- */
+.scroll-bar { -fx-background-color: transparent; }
+.scroll-bar .thumb { -fx-background-color: -ag-pouce; -fx-background-radius: 6; -fx-background-insets: 2; }
+.scroll-bar .increment-button, .scroll-bar .decrement-button { -fx-padding: 0; -fx-background-color: transparent; }
+.scroll-bar .increment-arrow, .scroll-bar .decrement-arrow { -fx-padding: 0; -fx-shape: ""; }
+
+/* ---------- Fenêtre principale : barre latérale + barre d'outils ---------- */
+.barre-laterale {
+    -fx-background-color: -ag-laterale;
+    -fx-border-color: transparent -ag-separateur transparent transparent;
+    -fx-padding: 14 10 12 10;
+}
+.marque { -fx-padding: 2 8 14 6; }
+.marque-nom { -fx-font-size: 17px; -fx-font-weight: bold; -fx-text-fill: -ag-encre; }
+.section-laterale { -fx-font-size: 11px; -fx-font-weight: bold; -fx-text-fill: -ag-texte-2; -fx-padding: 10 10 4 10; }
+.element-lateral {
+    -fx-background-color: transparent;
+    -fx-background-radius: 6;
+    -fx-padding: 6 10 6 10;
+    -fx-alignment: center-left;
+    -fx-graphic-text-gap: 9;
+    -fx-text-fill: -ag-encre;
+    -fx-font-weight: normal;
+}
+.element-lateral .icone { -fx-background-color: -ag-lagune; }
+.element-lateral:hover { -fx-background-color: -ag-laterale-survol; }
+.element-lateral:focused { -fx-background-color: -ag-lagune-pale; -fx-background-insets: 0; }
+.element-lateral-actif, .element-lateral-actif:hover, .element-lateral-actif:focused {
+    -fx-background-color: -ag-bouton-principal;
+    -fx-text-fill: white;
+    -fx-font-weight: bold;
+}
+.element-lateral-actif .icone { -fx-background-color: white; }
+.utilisateur-nom { -fx-font-weight: bold; -fx-text-fill: -ag-encre; }
+.utilisateur-role { -fx-font-size: 11px; -fx-text-fill: -ag-texte-2; }
+
+.barre-outils {
+    -fx-background-color: -ag-surface;
+    -fx-border-color: transparent transparent -ag-separateur transparent;
+    -fx-padding: 9 18 9 18;
+}
+.titre-fenetre { -fx-font-size: 15px; -fx-font-weight: bold; -fx-text-fill: -ag-encre; }
+.sous-titre { -fx-font-size: 11px; -fx-text-fill: -ag-texte-2; }
+.zone-contenu { -fx-background-color: -ag-fond; }
+
+/* ---------- Écran de connexion ---------- */
+.fond-mer { -fx-background-color: linear-gradient(to bottom, #04131A 0%, #0C2D3A 45%, #10706A 100%); }
+.carte-connexion {
+    -fx-background-color: -ag-surface;
+    -fx-background-radius: 14;
+    -fx-padding: 30 36 26 36;
+    -fx-effect: dropshadow(gaussian, rgba(3, 14, 19, 0.5), 40, 0.1, 0, 14);
+}
+.titre-connexion { -fx-font-size: 22px; -fx-font-weight: bold; -fx-text-fill: -ag-encre; }
+.texte-2 { -fx-text-fill: -ag-texte-2; }
+.message-erreur { -fx-text-fill: -ag-corail-texte; -fx-font-weight: bold; }
+.slogan { -fx-text-fill: #E8DCC0; -fx-font-size: 14px; }
+
+/* ---------- Icônes vectorielles (couleur par défaut) ---------- */
+.icone { -fx-background-color: -ag-lagune; }
+.button .icone { -fx-background-color: -ag-encre; }
+.button:default .icone, .bouton-principal .icone { -fx-background-color: white; }
+
+/* ---------- Boîtes de dialogue ---------- */
+.dialog-pane { -fx-background-color: -ag-surface; }
+.dialog-pane > .header-panel { -fx-background-color: -ag-fond; }
+.dialog-pane > .header-panel .label { -fx-font-size: 14px; -fx-font-weight: bold; }
+
+/* ---------- Écran Tendance et prévision ---------- */
+.bandeau-prevision { -fx-background-radius: 10; -fx-padding: 12 16 12 16; }
+.bandeau-prevision-normal { -fx-background-color: -ag-ok-fond; }
+.bandeau-prevision-avert { -fx-background-color: -ag-ambre-fond; }
+.bandeau-prevision-alerte { -fx-background-color: -ag-corail-fond; }
+.prevision-texte { -fx-font-size: 16px; -fx-font-weight: bold; }
+.prevision-normal { -fx-text-fill: -ag-ok-texte; }
+.prevision-avert { -fx-text-fill: -ag-ambre-texte; }
+.prevision-alerte { -fx-text-fill: -ag-corail-texte; }
+.boite { -fx-background-color: -ag-surface; -fx-background-radius: 10; -fx-border-color: -ag-separateur; -fx-border-radius: 10; }
+.chiffre-libelle { -fx-font-size: 11px; -fx-text-fill: -ag-texte-2; }
+.chiffre-valeur { -fx-font-size: 16px; -fx-font-weight: bold; -fx-text-fill: -ag-encre; }
+.graduation { -fx-font-size: 11px; -fx-fill: -ag-texte-2; }
+
+/* ---------- Paramètres ---------- */
+.titre-section-reglages { -fx-font-size: 12px; -fx-font-weight: bold; -fx-text-fill: -ag-texte-2; -fx-padding: 14 4 6 4; }
+.ligne-reglage { -fx-padding: 10 14 10 14; -fx-border-color: transparent transparent -ag-separateur transparent; }
+.aide-reglage { -fx-font-size: 11px; -fx-text-fill: -ag-texte-2; }
+.check-box { -fx-text-fill: -ag-encre; }
+.check-box > .box { -fx-background-color: -ag-champ, -ag-surface; -fx-background-insets: 0, 1; -fx-background-radius: 4, 3; }
+.check-box:selected > .box { -fx-background-color: -ag-bouton-principal; }
+.check-box:selected > .box > .mark { -fx-background-color: white; }
+.slider .track { -fx-background-color: -ag-bouton; }
+.slider .thumb { -fx-background-color: -ag-champ, white; -fx-background-insets: 0, 1; }
+
+/* ---------- Graphique de prévision ---------- */
+.g-grille { -fx-stroke: -ag-separateur; }
+.g-bande { -fx-fill: -ag-bouton-principal; -fx-opacity: 0.18; }
+.g-seuil { -fx-stroke: -ag-lagune; -fx-stroke-width: 1.5; }
+.g-maintenant { -fx-stroke: -ag-texte-2; -fx-stroke-dash-array: 3 4; }
+.g-courbe { -fx-stroke: -ag-encre; -fx-stroke-width: 2; -fx-fill: transparent; -fx-stroke-line-join: round; }
+.g-point { -fx-fill: -ag-lagune; -fx-stroke: -ag-surface; -fx-stroke-width: 1.5; }
+.g-point-hors { -fx-fill: -ag-corail; -fx-stroke: -ag-surface; -fx-stroke-width: 1.5; }
+.g-prevision { -fx-stroke-width: 2.5; -fx-stroke-dash-array: 7 6; -fx-stroke-line-cap: round; }
+.g-prevision-normal { -fx-stroke: -ag-lagune; }
+.g-prevision-avert { -fx-stroke: -ag-ambre-trait; }
+.g-prevision-alerte { -fx-stroke: -ag-corail; }
+.g-croisement { -fx-fill: transparent; -fx-stroke-width: 2.5; }
+.g-texte-croisement { -fx-font-size: 12px; -fx-font-weight: bold; }
+.g-texte-croisement.prevision-normal { -fx-fill: -ag-ok-texte; }
+.g-texte-croisement.prevision-avert { -fx-fill: -ag-ambre-texte; }
+.g-texte-croisement.prevision-alerte { -fx-fill: -ag-corail-texte; }
+
+/* ---------- Interface vivante : cartes, badges, bandeaux ---------- */
+.carte-vivante {
+    -fx-background-color: -ag-surface;
+    -fx-background-radius: 12;
+    -fx-border-color: -ag-separateur;
+    -fx-border-radius: 12;
+    -fx-padding: 14 16 14 16;
+}
+.titre-ecran { -fx-font-size: 22px; -fx-font-weight: bold; -fx-text-fill: -ag-encre; }
+.sous-titre-ecran { -fx-text-fill: -ag-texte-2; }
+.titre-carte { -fx-font-size: 13px; -fx-font-weight: bold; -fx-text-fill: -ag-encre; }
+.aide { -fx-font-size: 11px; -fx-text-fill: -ag-texte-2; }
+.libelle-champ { -fx-font-size: 11px; -fx-font-weight: bold; -fx-text-fill: -ag-texte-2; }
+.grand-chiffre { -fx-font-size: 22px; -fx-font-weight: bold; -fx-text-fill: -ag-encre; }
+.message-ok { -fx-text-fill: -ag-ok-texte; -fx-font-weight: bold; }
+.label.graduation { -fx-text-fill: -ag-texte-2; }
+
+.badge { -fx-font-size: 11px; -fx-font-weight: bold; -fx-padding: 2 8 2 8; -fx-background-radius: 999; }
+.badge-alerte { -fx-background-color: -ag-corail; -fx-text-fill: white; }
+.badge-avert { -fx-background-color: -ag-ambre-fond; -fx-text-fill: -ag-ambre-texte; }
+.badge-ok { -fx-background-color: -ag-ok-fond; -fx-text-fill: -ag-ok-texte; }
+.badge-neutre { -fx-background-color: -ag-bouton; -fx-text-fill: -ag-texte-2; }
+.puce { -fx-background-color: -ag-bouton; -fx-background-radius: 999; -fx-padding: 3 10 3 10; -fx-text-fill: -ag-encre; -fx-font-size: 12px; }
+
+.bandeau { -fx-background-radius: 10; -fx-border-radius: 10; -fx-padding: 10 14 10 14; }
+.bandeau-alerte { -fx-background-color: -ag-corail-fond; -fx-border-color: -ag-corail; }
+.bandeau-avert { -fx-background-color: -ag-ambre-fond; -fx-border-color: -ag-ambre-trait; }
+.bandeau-ok { -fx-background-color: -ag-ok-fond; -fx-border-color: -ag-lagune; }
+.bandeau-info { -fx-background-color: -ag-surface; -fx-border-color: -ag-separateur; }
+.bandeau-alerte .label { -fx-text-fill: -ag-corail-texte; }
+.bandeau-avert .label { -fx-text-fill: -ag-ambre-texte; }
+.bandeau-ok .label { -fx-text-fill: -ag-ok-texte; }
+.bandeau-info .label { -fx-text-fill: -ag-texte-2; }
+.bandeau-alerte .icone { -fx-background-color: -ag-corail-texte; }
+.bandeau-avert .icone { -fx-background-color: -ag-ambre-texte; }
+.bandeau-ok .icone { -fx-background-color: -ag-ok-texte; }
+
+/* ---------- Bouton de suppression : rouge seulement quand un élément est sélectionné ---------- */
+.bouton-danger { -fx-background-color: -ag-corail; -fx-text-fill: white; -fx-font-weight: bold; }
+.bouton-danger:hover { -fx-background-color: derive(-ag-corail, -15%); }
+.bouton-danger:focused { -fx-background-color: -ag-encre, -ag-corail; -fx-background-insets: 0, 2; }
+.bouton-danger:disabled { -fx-background-color: -ag-bouton; -fx-text-fill: -ag-texte-2; -fx-font-weight: normal; -fx-opacity: 0.8; }
+.bouton-danger .icone { -fx-background-color: white; }
+.bouton-danger:disabled .icone { -fx-background-color: -ag-texte-2; }
+
+/* ---------- Contrôle de saisie : champ en erreur ---------- */
+.text-field.champ-invalide, .password-field.champ-invalide, .text-area.champ-invalide,
+.text-field.champ-invalide:focused, .password-field.champ-invalide:focused {
+    -fx-background-color: -ag-corail, -ag-corail-fond;
+    -fx-background-insets: 0, 2;
+}
+
+/* ---------- Liste des zones ---------- */
+.zone-nom { -fx-font-weight: bold; -fx-text-fill: -ag-encre; }
+.zone-detail { -fx-font-size: 11px; -fx-text-fill: -ag-texte-2; }
+.zone-epingle { -fx-background-color: -ag-lagune; }
+.zone-epingle-alerte { -fx-background-color: -ag-corail; }
+.zone-epingle-avert { -fx-background-color: -ag-ambre-trait; }
+.list-cell:filled:selected .zone-nom, .list-cell:filled:selected .zone-detail { -fx-text-fill: white; }
+.list-cell:filled:selected .zone-epingle { -fx-background-color: white; }
+
+/* ---------- Tableaux : pas de quadrillage vide, valeurs hors seuil en corail ---------- */
+.table-cell { -fx-border-color: transparent; }
+.table-row-cell:empty { -fx-background-color: transparent; -fx-border-color: transparent; }
+.table-row-cell:filled:hover { -fx-background-color: -ag-survol; }
+.table-row-cell:filled:selected:hover { -fx-background-color: -ag-bouton-principal; }
+.table-view .column-header .label { -fx-padding: 6 0 6 0; }
+.valeur-hors { -fx-text-fill: -ag-corail-texte; -fx-font-weight: bold; }
+.valeur-avert { -fx-text-fill: -ag-ambre-texte; -fx-font-weight: bold; }
+.table-row-cell:filled:selected .valeur-hors, .table-row-cell:filled:selected .valeur-avert { -fx-text-fill: white; }
+
+/* ---------- Jauge de plage ---------- */
+.jauge-piste { -fx-fill: -ag-bouton; }
+.jauge-avert { -fx-fill: -ag-ambre-trait; -fx-opacity: 0.45; }
+.jauge-bande { -fx-fill: -ag-lagune; -fx-opacity: 0.8; }
+.jauge-trait { -fx-stroke: -ag-encre; }
+.jauge-apercu { -fx-stroke: -ag-lagune; }
+.jauge-trait.niveau-alerte, .jauge-apercu.niveau-alerte { -fx-stroke: -ag-corail; }
+.jauge-trait.niveau-avert, .jauge-apercu.niveau-avert { -fx-stroke: -ag-ambre-trait; }
+.jauge-texte { -fx-font-size: 11px; -fx-font-weight: bold; -fx-text-fill: -ag-encre; }
+.jauge-texte-apercu { -fx-text-fill: -ag-lagune; }
+.jauge-texte.niveau-alerte { -fx-text-fill: -ag-corail-texte; }
+.jauge-texte.niveau-avert { -fx-text-fill: -ag-ambre-texte; }
+.ligne-releve { -fx-padding: 10 4 10 4; -fx-border-color: transparent transparent -ag-ligne transparent; }
+.carte-vivante.carte-survolee { -fx-border-color: -ag-lagune; }

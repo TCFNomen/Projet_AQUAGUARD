@@ -2,6 +2,7 @@ package Services;
 
 import Models.GenerateurMesures;
 import Models.MesureEau;
+import Models.Parametre;
 import Models.TypeZone;
 import Models.ZoneSurveillance;
 import java.util.ArrayList;
@@ -44,6 +45,8 @@ public class ZoneService {
         if (zones.isEmpty()) {
             initialiserZonesDemo();
             sauvegarder();
+        } else {
+            placerZonesDemo();   // anciens fichiers : les zones de démonstration reçoivent leur position
         }
         for (ZoneSurveillance z : zones) {
             if (z.getId() >= compteurZone) {
@@ -66,6 +69,23 @@ public class ZoneService {
                 "Point de rejet fictif (démonstration)", TypeZone.POINT_REJET, 5));
         zones.add(new ZoneSurveillance(genererIdZone(), "Réservoir Nord",
                 "Réservoir d'eau fictif", TypeZone.RESERVOIR, 2));
+        placerZonesDemo();
+    }
+
+    /**
+     * Positions approximatives des zones de démonstration autour de Gabès (pour la carte).
+     * Complète aussi les zones de démonstration chargées depuis un ancien fichier, sans position.
+     */
+    private void placerZonesDemo() {
+        String[] noms = {"Zone côtière A", "Lagune Sud", "Point de rejet P1", "Réservoir Nord"};
+        double[][] positions = {{33.905, 10.115}, {33.845, 10.135}, {33.938, 10.095}, {33.925, 10.030}};
+        for (int i = 0; i < noms.length; i++) {
+            for (ZoneSurveillance z : zones) {
+                if (z.getNom().equals(noms[i]) && !z.aDesCoordonnees()) {
+                    z.setCoordonnees(positions[i][0], positions[i][1]);
+                }
+            }
+        }
     }
 
     /** Sauvegarde les zones et les mesures dans le dossier data/. */
@@ -110,6 +130,25 @@ public class ZoneService {
             }
         }
         return false;
+    }
+
+    /** Ajoute une zone placée sur la carte (latitude et longitude peuvent être null). */
+    public ZoneSurveillance ajouterZone(String nom, String localisation, TypeZone type, int priorite,
+                                        Double latitude, Double longitude) {
+        ZoneSurveillance.verifierCoordonnees(latitude, longitude);   // avant toute modification
+        ZoneSurveillance z = ajouterZone(nom, localisation, type, priorite);
+        z.setCoordonnees(latitude, longitude);
+        sauvegarder();
+        return z;
+    }
+
+    /** Modifie une zone et sa position sur la carte. */
+    public void modifierZone(ZoneSurveillance zone, String nom, String localisation, TypeZone type, int priorite,
+                             Double latitude, Double longitude) {
+        ZoneSurveillance.verifierCoordonnees(latitude, longitude);
+        modifierZone(zone, nom, localisation, type, priorite);
+        zone.setCoordonnees(latitude, longitude);
+        sauvegarder();
     }
 
     public ZoneSurveillance ajouterZone(String nom, String localisation, TypeZone type, int priorite) {
@@ -197,6 +236,18 @@ public class ZoneService {
             throw new IllegalArgumentException("Veuillez sélectionner une zone.");
         }
         MesureEau m = generateur.genererMesure(zone);
+        m.setId(genererIdMesure());
+        mesures.add(m);
+        sauvegarder();
+        return m;
+    }
+
+    /** Mesure d'un capteur simulé qui dérive sur un paramètre (écran Tendance et prévision). */
+    public MesureEau simulerMesureEnDerive(ZoneSurveillance zone, Parametre enDerive, double derive) {
+        if (zone == null) {
+            throw new IllegalArgumentException("Choisissez une zone.");
+        }
+        MesureEau m = generateur.genererMesureEnDerive(zone, zone.getDerniereMesure(), enDerive, derive);
         m.setId(genererIdMesure());
         mesures.add(m);
         sauvegarder();

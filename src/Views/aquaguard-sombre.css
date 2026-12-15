@@ -1,0 +1,36 @@
+/*
+ * Aquaguard - mode sombre. Chargé après aquaguard.css : il ne redéfinit que les couleurs.
+ * Contrastes du texte >= 4,5:1 sur les fonds sombres.
+ */
+.root {
+    -ag-encre: #F2F4F5;
+    -ag-texte-2: #A3ADB0;
+    -ag-lagune: #4FB3A6;
+    -ag-lagune-fonce: #186A62;
+    -ag-lagune-pale: #1F3B3A;
+    -ag-fond: #141416;
+    -ag-surface: #1C1C1E;
+    -ag-laterale: #202325;
+    -ag-separateur: #34383A;
+    -ag-champ: #7F9C99;
+    -ag-corail: #E5675F;
+    -ag-corail-texte: #F08A83;
+    -ag-ambre-texte: #E8B465;
+    -ag-ok-texte: #7CC4BA;
+    -ag-bouton-principal: #1F8077;
+    -ag-bouton: #3A3A3C;
+    -ag-segment-actif: #5A5A5E;
+    -ag-bouton-survol: #48484A;
+    -ag-bouton-appui: #545456;
+    -ag-survol: #26292B;
+    -ag-ligne: #2A2D2F;
+    -ag-laterale-survol: #2B3032;
+    -ag-indice: #8E9699;
+    -ag-pouce: #4A4E50;
+    -ag-ambre-fond: #3A2E17;
+    -ag-ok-fond: #16302D;
+    -ag-ambre-trait: #D99A3D;
+    -ag-corail-fond: #3A1D1B;
+}
+.tab-pane .tab:selected { -fx-background-color: -ag-segment-actif; }
+.list-cell:filled:selected .label, .list-cell:filled:selected { -fx-text-fill: white; }

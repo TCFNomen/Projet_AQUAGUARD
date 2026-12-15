@@ -10,7 +10,9 @@ public enum TypeZone {
     PLAGE("Plage"),
     LAGUNE("Lagune"),
     POINT_REJET("Point de rejet"),
-    RESERVOIR("Réservoir");
+    RESERVOIR("Réservoir"),
+    COURS_EAU("Cours d'eau"),
+    ESTUAIRE("Estuaire");
 
     private final String libelle;
 

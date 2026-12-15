@@ -40,6 +40,14 @@ public class IncidentsView {
         this(incidentService, null);
     }
 
+    // L'agent déclare ; seul le responsable change le statut et la gravité d'un incident
+    private boolean peutQualifier = true;
+
+    public IncidentsView(IncidentService incidentService, ZoneService zoneService, Models.Utilisateur utilisateur) {
+        this(incidentService, zoneService);
+        this.peutQualifier = utilisateur == null || !"Agent de surveillance".equals(utilisateur.getRole());
+    }
+
     /** L'incident est rattaché à une des zones surveillées (liste fournie par ZoneService). */
     public IncidentsView(IncidentService incidentService, ZoneService zoneService) {
         this.incidentService = incidentService;
@@ -87,6 +95,8 @@ public class IncidentsView {
         HBox ligne1 = new HBox(8, new Label("Type:"), cbType, new Label("Zone:"), cbZone, new Label("Gravite:"), cbGravite);
         HBox ligne2 = new HBox(8, new Label("Detail:"), tfDetailSpecifique, new Label("Description:"), tfDescription, btnAjouter);
         HBox ligne3 = new HBox(8, new Label("Statut:"), cbStatut, btnMettreAJour);
+        ligne3.setVisible(peutQualifier);
+        ligne3.setManaged(peutQualifier);
 
         VBox root = new VBox(10,
                 new Label("Gestion des incidents"),
@@ -113,6 +123,16 @@ public class IncidentsView {
         String description = tfDescription.getText().trim();
         String detail = tfDetailSpecifique.getText().trim();
         String type = cbType.getValue();
+
+        // Contrôles de saisie : description et détail obligatoires, nombres vérifiés selon le type
+        String erreur = Saisie.verifierTexte(description, "Description", 200, true);
+        if (erreur == null) {
+            erreur = verifierDetail(type, detail);
+        }
+        if (erreur != null) {
+            afficherAlerte(erreur);
+            return;
+        }
 
         Incident nouvelIncident;
         if ("PollutionChimique".equals(type)) {
@@ -149,6 +169,27 @@ public class IncidentsView {
 
     private void rafraichirListe() {
         items.setAll(incidentService.getIncidents());
+    }
+
+    /** Le détail dépend du type : substance (texte), turbidité (0 à 1000 NTU) ou baisse de débit (0 à 100 %). */
+    private String verifierDetail(String type, String detail) {
+        if ("PollutionChimique".equals(type)) {
+            return Saisie.verifierTexte(detail, "Substance identifiée", 80, true);
+        }
+        String nom = "PollutionOrganique".equals(type) ? "Turbidité (NTU)" : "Baisse de débit (%)";
+        double max = "PollutionOrganique".equals(type) ? 1000 : 100;
+        if (detail.isEmpty()) {
+            return "Le champ « " + nom + " » est obligatoire pour ce type d'incident.";
+        }
+        try {
+            double v = Double.parseDouble(detail.replace(',', '.'));
+            if (v < 0 || v > max) {
+                return nom + " : la valeur doit être comprise entre 0 et " + Saisie.format(max) + ".";
+            }
+        } catch (NumberFormatException ex) {
+            return "Le champ « " + nom + " » doit être un nombre, par exemple 6,5.";
+        }
+        return null;
     }
 
     private double parseDoubleSecurise(String valeur, double defaut) {
