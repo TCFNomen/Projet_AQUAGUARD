@@ -42,6 +42,7 @@ public class NavigationView {
     private Button boutonActif;
     private Button boutonParDefaut;
     private Label lblTitreEcran;
+    private Button btnDashboard;
 
     public NavigationView(Stage stage, UtilisateurService utilisateurService, Utilisateur utilisateurConnecte) {
         this.stage = stage;
@@ -140,7 +141,7 @@ public class NavigationView {
         menu.getChildren().add(marque);
 
         menu.getChildren().add(section("Général"));
-        Button btnDashboard = creerBoutonMenu("Tableau de bord", Theme.TABLEAU);
+        btnDashboard = creerBoutonMenu("Tableau de bord", Theme.TABLEAU);
         btnDashboard.setOnAction(e -> { activer(btnDashboard); ouvrirTableauDeBord(); });
         menu.getChildren().add(btnDashboard);
 
@@ -289,8 +290,15 @@ public class NavigationView {
 
     private void ouvrirParametres() {
         ParametresView vue = new ParametresView(utilisateurConnecte, this::sauvegarder, zoneService.getGenerateur(),
-                () -> new NavigationView(stage, utilisateurService, utilisateurConnecte).afficher());
+                this::rechargerSurTableauDeBord);
         setContenuCentral(vue.getVue());
+    }
+
+    /** Relit toutes les données (après un chargement d'exemples) et ouvre le tableau de bord, rempli. */
+    private void rechargerSurTableauDeBord() {
+        NavigationView nv = new NavigationView(stage, utilisateurService, utilisateurConnecte);
+        nv.afficher();
+        nv.btnDashboard.fire();
     }
 
     private void ouvrirConfigSeuils() {
@@ -304,7 +312,8 @@ public class NavigationView {
     }
 
     private void ouvrirTableauDeBord() {
-        TableauDeBordView dashboardView = new TableauDeBordView(rapportService, utilisateurConnecte);
+        TableauDeBordView dashboardView = new TableauDeBordView(rapportService, utilisateurConnecte,
+                this::rechargerSurTableauDeBord);
         setContenuCentral(dashboardView.getVue());
     }
 

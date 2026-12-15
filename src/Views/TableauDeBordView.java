@@ -49,6 +49,14 @@ public class TableauDeBordView {
     private Utilisateur utilisateurConnecte;
     private VBox contenu;
 
+    private Runnable recharger;
+
+    /** recharger : relit toutes les données après un chargement d'exemples depuis le tableau de bord. */
+    public TableauDeBordView(RapportService rapportService, Utilisateur utilisateurConnecte, Runnable recharger) {
+        this(rapportService, utilisateurConnecte);
+        this.recharger = recharger;
+    }
+
     public TableauDeBordView(RapportService rapportService, Utilisateur utilisateurConnecte) {
         this.rapportService = rapportService;
         this.utilisateurConnecte = utilisateurConnecte;
@@ -111,13 +119,42 @@ public class TableauDeBordView {
         entete.setAlignment(Pos.CENTER_LEFT);
         contenu.getChildren().add(entete);
 
-        if (nbMesures == 0) {
-            Label vide = new Label("Le tableau de bord se remplit avec les mesures. Pour une démonstration complète, "
-                    + "l'administrateur peut charger 10 jours d'exemples : Paramètres › Données de démonstration › Charger les exemples.");
+        // Peu de données : on explique comment remplir le tableau de bord (boutons directs pour l'administrateur)
+        if (nbMesures < 20) {
+            boolean admin = utilisateurConnecte != null && "Administrateur".equals(utilisateurConnecte.getRole()) && recharger != null;
+            Label vide = new Label((nbMesures == 0 ? "Aucune mesure pour l'instant. " : "Très peu de mesures pour l'instant. ")
+                    + (admin ? "Pour une démonstration complète, chargez un jeu de données :"
+                    : "Pour une démonstration complète, l'administrateur peut charger des exemples dans Paramètres › Données."));
             vide.setWrapText(true);
+            vide.setMinHeight(Region.USE_PREF_SIZE);
+            HBox.setHgrow(vide, Priority.ALWAYS);
             HBox bandeau = new HBox(10, Theme.icone(Theme.TABLEAU, 15), vide);
             bandeau.setAlignment(Pos.CENTER_LEFT);
             bandeau.getStyleClass().addAll("bandeau", "bandeau-info");
+            if (admin) {
+                Button exemples = new Button("Charger les exemples (Gabès, simulés)");
+                exemples.getStyleClass().add("bouton-principal");
+                exemples.setOnAction(e -> {
+                    if (confirmer("Remplacer les données par 10 jours d'exemples simulés sur 6 zones de Gabès ?")) {
+                        Services.DonneesDemo.generer(new Services.PersistanceService());
+                        recharger.run();
+                    }
+                });
+                Button reelles = new Button("Charger les données réelles (Hub'Eau)");
+                reelles.setOnAction(e -> {
+                    if (confirmer("Remplacer les données par les analyses réelles de 6 stations françaises (Hub'Eau, 2018 à 2026) ?")) {
+                        try {
+                            Services.DonneesReelles.charger(new Services.PersistanceService());
+                            recharger.run();
+                        } catch (java.io.IOException ex) {
+                            vide.setText("Impossible de charger les données réelles : " + ex.getMessage());
+                        }
+                    }
+                });
+                exemples.setMinWidth(Region.USE_PREF_SIZE);
+                reelles.setMinWidth(Region.USE_PREF_SIZE);
+                bandeau.getChildren().addAll(exemples, reelles);
+            }
             contenu.getChildren().add(bandeau);
         }
 
@@ -282,7 +319,7 @@ public class TableauDeBordView {
         milieu.setAlignment(Pos.CENTER_LEFT);
 
         Label quand = new Label("Dernière mesure : " + ZonesMesuresView.dateLisible(derniere.getDate()).toLowerCase(Locale.FRENCH)
-                + " · " + z.getNombreMesures() + " mesures");
+                + " · " + z.getNombreMesures() + (z.getNombreMesures() > 1 ? " mesures" : " mesure"));
         quand.getStyleClass().add("aide");
         carte.getChildren().addAll(milieu, quand);
         return carte;
@@ -458,6 +495,15 @@ public class TableauDeBordView {
         VBox carte = new VBox(10, t, lignes);
         carte.getStyleClass().add(Effets.CARTE);
         return carte;
+    }
+
+    private static boolean confirmer(String message) {
+        Alert a = new Alert(Alert.AlertType.CONFIRMATION, message + "\nLes comptes et les rapports sont conservés.",
+                javafx.scene.control.ButtonType.YES, javafx.scene.control.ButtonType.NO);
+        a.setTitle("Données de démonstration");
+        a.setHeaderText("Remplacer les données actuelles ?");
+        Theme.appliquer(a);
+        return a.showAndWait().orElse(javafx.scene.control.ButtonType.NO) == javafx.scene.control.ButtonType.YES;
     }
 
     // ===================== Calculs =====================
