@@ -2,6 +2,7 @@ package Services;
 
 import Models.GenerateurMesures;
 import Models.MesureEau;
+import Models.Parametre;
 import Models.TypeZone;
 import Models.ZoneSurveillance;
 import java.util.ArrayList;
@@ -235,6 +236,18 @@ public class ZoneService {
             throw new IllegalArgumentException("Veuillez sélectionner une zone.");
         }
         MesureEau m = generateur.genererMesure(zone);
+        m.setId(genererIdMesure());
+        mesures.add(m);
+        sauvegarder();
+        return m;
+    }
+
+    /** Mesure d'un capteur simulé qui dérive sur un paramètre (écran Tendance et prévision). */
+    public MesureEau simulerMesureEnDerive(ZoneSurveillance zone, Parametre enDerive, double derive) {
+        if (zone == null) {
+            throw new IllegalArgumentException("Choisissez une zone.");
+        }
+        MesureEau m = generateur.genererMesureEnDerive(zone, zone.getDerniereMesure(), enDerive, derive);
         m.setId(genererIdMesure());
         mesures.add(m);
         sauvegarder();
