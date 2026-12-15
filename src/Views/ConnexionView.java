@@ -16,8 +16,6 @@ import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
-import javafx.scene.paint.Color;
-import javafx.scene.shape.SVGPath;
 import javafx.stage.Stage;
 
 public class ConnexionView {
@@ -87,6 +85,8 @@ public class ConnexionView {
         });
         Label lblDemo = new Label("Compte de démonstration");
         lblDemo.getStyleClass().add("texte-2");
+        lblDemo.setMinWidth(Region.USE_PREF_SIZE);
+        comptes.setPrefWidth(140);
         HBox demo = new HBox(8, lblDemo, comptes);
         demo.setAlignment(Pos.CENTER);
 
@@ -120,8 +120,8 @@ public class ConnexionView {
         Label slogan = new Label("Chaque goutte compte.");
         slogan.getStyleClass().add("slogan");
 
-        // Fond : la mer au lever du jour, avec deux vagues
-        StackPane racine = new StackPane(creerVagues(), new VBox(18, carte, slogan));
+        // Fond : la mer au lever du jour, animée, qui réagit au curseur
+        StackPane racine = new StackPane(new MerVivante(), new VBox(18, carte, slogan));
         ((VBox) racine.getChildren().get(1)).setAlignment(Pos.CENTER);
         racine.getStyleClass().add("fond-mer");
         racine.setPadding(new Insets(24));
@@ -133,20 +133,5 @@ public class ConnexionView {
         stage.setScene(scene);
         stage.show();
         champEmail.requestFocus();
-    }
-
-    private StackPane creerVagues() {
-        SVGPath vague1 = new SVGPath();
-        vague1.setContent("M0 60C160 20 320 100 480 60S800 10 960 55V180H0Z");
-        vague1.setFill(Color.web("#7CC4BA", 0.14));
-        SVGPath vague2 = new SVGPath();
-        vague2.setContent("M0 110C200 70 360 150 560 110S900 70 960 100V180H0Z");
-        vague2.setFill(Color.web("#7CC4BA", 0.12));
-        StackPane vagues = new StackPane(vague1, vague2);
-        StackPane.setAlignment(vague1, Pos.BOTTOM_CENTER);
-        StackPane.setAlignment(vague2, Pos.BOTTOM_CENTER);
-        vagues.setAlignment(Pos.BOTTOM_CENTER);
-        vagues.setMouseTransparent(true);
-        return vagues;
     }
 }
