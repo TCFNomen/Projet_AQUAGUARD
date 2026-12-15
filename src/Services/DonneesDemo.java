@@ -186,14 +186,17 @@ public final class DonneesDemo {
                     ph = 7.95 + 0.04 * (k - (n - 12)) + r.nextGaussian() * 0.012;
                 }
                 break;
-            case 3:   // Réservoir Nord : chaleur depuis deux jours
+            case 3:   // Réservoir Nord : chaleur depuis deux jours (au-dessus de 30 °C à la fin, à toute heure)
                 if (h < 48) {
-                    temp += (48 - h) / 48 * 9.5;
+                    temp = b[1] + 1.2 * cycle + (48 - h) / 48 * 15 + r.nextGaussian() * 0.2;
                 }
                 break;
             case 4:   // Embouchure : turbidité qui monte doucement
                 if (h < 24) {
-                    turb += (24 - h) / 24 * 13.5;
+                    turb += (24 - h) / 24 * 13;
+                }
+                if (derniereHeure) {   // dernière heure vers 26 NTU : avertissement (entre 25 et 27,5)
+                    turb = 25.7 + 0.06 * (k - (n - 12)) + r.nextGaussian() * 0.12;
                 }
                 break;
             default:  // Port de pêche : un faux pic de pH (capteur) il y a 7 jours
