@@ -114,6 +114,16 @@ public class IncidentsView {
         String detail = tfDetailSpecifique.getText().trim();
         String type = cbType.getValue();
 
+        // Contrôles de saisie : description et détail obligatoires, nombres vérifiés selon le type
+        String erreur = Saisie.verifierTexte(description, "Description", 200, true);
+        if (erreur == null) {
+            erreur = verifierDetail(type, detail);
+        }
+        if (erreur != null) {
+            afficherAlerte(erreur);
+            return;
+        }
+
         Incident nouvelIncident;
         if ("PollutionChimique".equals(type)) {
             nouvelIncident = new PollutionChimique(0, date, zone, gravite, StatutIncident.NOUVEAU,
@@ -149,6 +159,27 @@ public class IncidentsView {
 
     private void rafraichirListe() {
         items.setAll(incidentService.getIncidents());
+    }
+
+    /** Le détail dépend du type : substance (texte), turbidité (0 à 1000 NTU) ou baisse de débit (0 à 100 %). */
+    private String verifierDetail(String type, String detail) {
+        if ("PollutionChimique".equals(type)) {
+            return Saisie.verifierTexte(detail, "Substance identifiée", 80, true);
+        }
+        String nom = "PollutionOrganique".equals(type) ? "Turbidité (NTU)" : "Baisse de débit (%)";
+        double max = "PollutionOrganique".equals(type) ? 1000 : 100;
+        if (detail.isEmpty()) {
+            return "Le champ « " + nom + " » est obligatoire pour ce type d'incident.";
+        }
+        try {
+            double v = Double.parseDouble(detail.replace(',', '.'));
+            if (v < 0 || v > max) {
+                return nom + " : la valeur doit être comprise entre 0 et " + Saisie.format(max) + ".";
+            }
+        } catch (NumberFormatException ex) {
+            return "Le champ « " + nom + " » doit être un nombre, par exemple 6,5.";
+        }
+        return null;
     }
 
     private double parseDoubleSecurise(String valeur, double defaut) {
