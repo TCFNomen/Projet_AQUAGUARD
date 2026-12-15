@@ -60,7 +60,7 @@ public class ParametresView {
                 section("Apparence"), groupe(ligneTheme(), ligneTaille()),
                 section("Démarrage et animations"), groupe(ligneIntro(), ligneAnimations()),
                 section("Mesures et prévision"), groupe(ligneProbabilite(), lignePrevision(), ligneDirect()),
-                section("Données"), estAdmin() ? groupe(ligneDonnees(), ligneDemo()) : groupe(ligneDonnees()),
+                section("Données"), estAdmin() ? groupe(ligneDonnees(), ligneDemo(), ligneReelles()) : groupe(ligneDonnees()),
                 section("Compte"), groupe(ligneCompte(), ligneMotDePasse()),
                 section("À propos"), groupe(ligneAPropos()));
         page.setPadding(new Insets(20, 24, 28, 24));
@@ -264,6 +264,70 @@ public class ParametresView {
         return ligne("Données de démonstration",
                 "10 jours de mesures simulées sur 6 zones, avec alertes, incidents et interventions : idéal pour la soutenance.",
                 charger);
+    }
+
+    /**
+     * Administrateur : vraies analyses de 6 stations françaises (Hub'Eau). « Charger » fonctionne sans Internet
+     * (copie fournie) ; « Actualiser » télécharge les analyses les plus récentes.
+     */
+    private HBox ligneReelles() {
+        Button charger = new Button("Charger");
+        Button actualiser = new Button("Actualiser depuis Internet");
+        charger.setOnAction(e -> {
+            if (confirmer("Les zones, mesures, seuils et alertes seront remplacés par les analyses réelles de 6 stations "
+                    + "(Hub'Eau). Les incidents et interventions sont vidés ; les comptes et les rapports sont conservés.")) {
+                try {
+                    String resume = Services.DonneesReelles.charger(new Services.PersistanceService());
+                    statut.setText("Données réelles chargées : " + resume + ".");
+                    recharger.run();
+                } catch (java.io.IOException ex) {
+                    statut.setText("Impossible de charger les données réelles : " + ex.getMessage());
+                }
+            }
+        });
+        actualiser.setOnAction(e -> {
+            if (!confirmer("Télécharger les analyses les plus récentes depuis hubeau.eaufrance.fr (connexion Internet "
+                    + "nécessaire) et remplacer les zones, mesures, seuils et alertes ?")) {
+                return;
+            }
+            charger.setDisable(true);
+            actualiser.setDisable(true);
+            statut.setText("Téléchargement depuis Hub'Eau…");
+            javafx.concurrent.Task<String> tache = new javafx.concurrent.Task<String>() {
+                @Override
+                protected String call() throws Exception {
+                    return Services.DonneesReelles.actualiserDepuisInternet(new Services.PersistanceService());
+                }
+            };
+            tache.setOnSucceeded(ev -> {
+                statut.setText("Données réelles à jour : " + tache.getValue() + ".");
+                recharger.run();
+            });
+            tache.setOnFailed(ev -> {
+                charger.setDisable(false);
+                actualiser.setDisable(false);
+                statut.setText("Téléchargement impossible (" + tache.getException().getMessage()
+                        + "). « Charger » utilise la copie fournie, sans Internet.");
+            });
+            Thread t = new Thread(tache, "Telechargement Hub'Eau");
+            t.setDaemon(true);
+            t.start();
+        });
+        HBox boutons = new HBox(8, charger, actualiser);
+        return ligne("Données réelles (Hub'Eau)",
+                "Vraies analyses de 6 rivières et estuaires français depuis 2018 (pH, température, turbidité, conductivité). "
+                        + "Source : " + Services.DonneesReelles.SOURCE + ".",
+                boutons);
+    }
+
+    private boolean confirmer(String message) {
+        javafx.scene.control.Alert confirmation = new javafx.scene.control.Alert(
+                javafx.scene.control.Alert.AlertType.CONFIRMATION, message,
+                javafx.scene.control.ButtonType.YES, javafx.scene.control.ButtonType.NO);
+        confirmation.setTitle("Données");
+        confirmation.setHeaderText("Remplacer les données actuelles ?");
+        Theme.appliquer(confirmation);
+        return confirmation.showAndWait().orElse(javafx.scene.control.ButtonType.NO) == javafx.scene.control.ButtonType.YES;
     }
 
     // ---------- Compte ----------

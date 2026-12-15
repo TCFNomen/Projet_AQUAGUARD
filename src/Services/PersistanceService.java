@@ -25,6 +25,11 @@ public class PersistanceService {
         }
     }
 
+    /** Dossier des fichiers de données (data). */
+    public String getDossier() {
+        return dossier;
+    }
+
     public void sauvegarderLignes(String nomFichier, ArrayList<String> lignes) {
         // UTF-8 : les accents (« Membre d'équipe », « Zone côtière ») sont identiques sur tous les ordinateurs
         try (BufferedWriter bw = new BufferedWriter(new OutputStreamWriter(
