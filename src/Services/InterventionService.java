@@ -33,8 +33,19 @@ public class InterventionService {
         return this.equipes;
     }
 
+    /** Vrai si l'incident a déjà une intervention planifiée ou en cours (pas de doublon). */
+    public boolean aUneInterventionActive(Incident incident) {
+        for (Intervention itv : this.interventions) {
+            if (itv.getIncident() == incident
+                    && (itv.getStatut() == StatutIntervention.PLANIFIEE || itv.getStatut() == StatutIntervention.EN_COURS)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     public boolean creerIntervention(Incident incident, EquipeIntervention equipe, String priorite) {
-        if (incident == null || equipe == null) {
+        if (incident == null || equipe == null || aUneInterventionActive(incident)) {
             return false;
         }
         String dateAujourdhui = LocalDate.now().toString();

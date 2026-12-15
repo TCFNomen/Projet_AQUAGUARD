@@ -262,12 +262,12 @@ public class NavigationView {
     }
 
     private void ouvrirIncidents() {
-        IncidentsView vueIncidents = new IncidentsView(incidentService, zoneService);
+        IncidentsView vueIncidents = new IncidentsView(incidentService, zoneService, utilisateurConnecte);
         setContenuCentral(vueIncidents.getVue());
     }
 
     private void ouvrirInterventions() {
-        InterventionsView vueInterventions = new InterventionsView(interventionService, incidentService);
+        InterventionsView vueInterventions = new InterventionsView(interventionService, incidentService, utilisateurConnecte);
         setContenuCentral(vueInterventions.getVue());
     }
 

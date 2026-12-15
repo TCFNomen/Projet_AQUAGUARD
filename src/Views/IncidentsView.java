@@ -40,6 +40,14 @@ public class IncidentsView {
         this(incidentService, null);
     }
 
+    // L'agent déclare ; seul le responsable change le statut et la gravité d'un incident
+    private boolean peutQualifier = true;
+
+    public IncidentsView(IncidentService incidentService, ZoneService zoneService, Models.Utilisateur utilisateur) {
+        this(incidentService, zoneService);
+        this.peutQualifier = utilisateur == null || !"Agent de surveillance".equals(utilisateur.getRole());
+    }
+
     /** L'incident est rattaché à une des zones surveillées (liste fournie par ZoneService). */
     public IncidentsView(IncidentService incidentService, ZoneService zoneService) {
         this.incidentService = incidentService;
@@ -87,6 +95,8 @@ public class IncidentsView {
         HBox ligne1 = new HBox(8, new Label("Type:"), cbType, new Label("Zone:"), cbZone, new Label("Gravite:"), cbGravite);
         HBox ligne2 = new HBox(8, new Label("Detail:"), tfDetailSpecifique, new Label("Description:"), tfDescription, btnAjouter);
         HBox ligne3 = new HBox(8, new Label("Statut:"), cbStatut, btnMettreAJour);
+        ligne3.setVisible(peutQualifier);
+        ligne3.setManaged(peutQualifier);
 
         VBox root = new VBox(10,
                 new Label("Gestion des incidents"),
