@@ -37,6 +37,11 @@ public class NavigationView {
     private InterventionService interventionService;
     private RapportService rapportService;
 
+    // Barre latérale : entrée active, entrée de l'écran par défaut, titre de l'écran courant
+    private Button boutonActif;
+    private Button boutonParDefaut;
+    private Label lblTitreEcran;
+
     public NavigationView(Stage stage, UtilisateurService utilisateurService, Utilisateur utilisateurConnecte) {
         this.stage = stage;
         this.utilisateurService = utilisateurService;
@@ -68,113 +73,157 @@ public class NavigationView {
     }
 
     public void afficher() {
+        // Fenêtre de style macOS : barre latérale à gauche, barre d'outils et écran courant à droite
         root = new BorderPane();
         root.setTop(creerBarreSuperieure());
-        root.setLeft(creerMenuLateral());
+        root.getStyleClass().add("zone-contenu");
+        BorderPane fenetre = new BorderPane(root);
+        fenetre.setLeft(creerMenuLateral());
         ouvrirEcranParDefaut();
 
-        Scene scene = new Scene(root, 1150, 700);
-        stage.setTitle("AQUAGUARD - Espace " + utilisateurConnecte.getRole());
+        Scene scene = new Scene(fenetre, 1200, 740);
+        Theme.appliquer(scene);
+        stage.setTitle("Aquaguard - " + utilisateurConnecte.getRole());
+        Theme.iconeFenetre(stage);
         stage.setScene(scene);
+        stage.setMinWidth(1000);
+        stage.setMinHeight(640);
         // Sauvegarde de toutes les données à la fermeture de la fenêtre
         stage.setOnCloseRequest(e -> sauvegarder());
         stage.show();
     }
 
     private HBox creerBarreSuperieure() {
-        Label titreApp = new Label("AQUAGUARD");
-        titreApp.setStyle("-fx-font-size: 18px; -fx-font-weight: bold; -fx-text-fill: white;");
+        lblTitreEcran = new Label("");
+        lblTitreEcran.getStyleClass().add("titre-fenetre");
+        DateTimeFormatter format = DateTimeFormatter.ofPattern("dd/MM/yyyy à HH:mm");
+        Label lblConnexion = new Label("Connecté le " + LocalDateTime.now().format(format));
+        lblConnexion.getStyleClass().add("sous-titre");
+        VBox titres = new VBox(1, lblTitreEcran, lblConnexion);
 
-        DateTimeFormatter format = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
-        String dateConnexion = LocalDateTime.now().format(format);
+        Region espace = new Region();
+        HBox.setHgrow(espace, Priority.ALWAYS);
 
-        Label infosUser = new Label(
-                utilisateurConnecte.getNom() + " (" + utilisateurConnecte.getRole() + ") | Connecté le " + dateConnexion
-        );
-        infosUser.setStyle("-fx-text-fill: #E6EDF5; -fx-font-size: 12px;");
-
-        Button btnDeconnexion = new Button("Déconnexion");
-        btnDeconnexion.setStyle("-fx-background-color: #C0392B; -fx-text-fill: white;");
+        Button btnDeconnexion = new Button("Se déconnecter");
         btnDeconnexion.setOnAction(e -> {
             sauvegarder();
             ConnexionView connexionView = new ConnexionView(stage, utilisateurService);
             connexionView.afficher();
         });
 
-        Region espace = new Region();
-        HBox.setHgrow(espace, Priority.ALWAYS);
-
-        HBox barre = new HBox(15, titreApp, espace, infosUser, btnDeconnexion);
+        HBox barre = new HBox(12, titres, espace, btnDeconnexion);
         barre.setAlignment(Pos.CENTER_LEFT);
-        barre.setPadding(new Insets(12, 20, 12, 20));
-        barre.setStyle("-fx-background-color: #1E3A5F;");
+        barre.getStyleClass().add("barre-outils");
         return barre;
     }
 
     private VBox creerMenuLateral() {
-        VBox menu = new VBox(10);
-        menu.setPadding(new Insets(15));
-        menu.setPrefWidth(220);
-        menu.setStyle("-fx-background-color: #E6EDF5;");
+        Label nom = new Label("Aquaguard");
+        nom.getStyleClass().add("marque-nom");
+        HBox marque = new HBox(8, Theme.logo(26, false), nom);
+        marque.setAlignment(Pos.CENTER_LEFT);
+        marque.getStyleClass().add("marque");
 
-        Button btnDashboard = creerBoutonMenu("Tableau de bord");
-        btnDashboard.setOnAction(e -> ouvrirTableauDeBord());
+        VBox menu = new VBox(2);
+        menu.getStyleClass().add("barre-laterale");
+        menu.setPrefWidth(252);
+        menu.setMinWidth(252);
+        menu.getChildren().add(marque);
+
+        menu.getChildren().add(section("Général"));
+        Button btnDashboard = creerBoutonMenu("Tableau de bord", Theme.TABLEAU);
+        btnDashboard.setOnAction(e -> { activer(btnDashboard); ouvrirTableauDeBord(); });
         menu.getChildren().add(btnDashboard);
 
         String role = utilisateurConnecte.getRole();
+        menu.getChildren().add(section("Mon espace"));
 
         switch (role) {
             case "Administrateur":
-                Button btnUsers = creerBoutonMenu("Gestion des utilisateurs");
-                btnUsers.setOnAction(e -> ouvrirGestionUtilisateurs());
+                Button btnUsers = creerBoutonMenu("Gestion des utilisateurs", Theme.UTILISATEURS);
+                btnUsers.setOnAction(e -> { activer(btnUsers); ouvrirGestionUtilisateurs(); });
 
-                Button btnZonesAdmin = creerBoutonMenu("Zones de surveillance");
-                btnZonesAdmin.setOnAction(e -> ouvrirZonesMesures());
+                Button btnZonesAdmin = creerBoutonMenu("Zones de surveillance", Theme.ZONE);
+                btnZonesAdmin.setOnAction(e -> { activer(btnZonesAdmin); ouvrirZonesMesures(); });
 
-                Button btnSeuils = creerBoutonMenu("Configuration des seuils");
-                btnSeuils.setOnAction(e -> ouvrirConfigSeuils());
+                Button btnSeuils = creerBoutonMenu("Configuration des seuils", Theme.REGLAGES);
+                btnSeuils.setOnAction(e -> { activer(btnSeuils); ouvrirConfigSeuils(); });
 
                 menu.getChildren().addAll(btnUsers, btnZonesAdmin, btnSeuils);
+                boutonParDefaut = btnUsers;
                 break;
 
             case "Agent de surveillance":
-                Button btnZonesAgent = creerBoutonMenu("Zones & mesures");
-                btnZonesAgent.setOnAction(e -> ouvrirZonesMesures());
+                Button btnZonesAgent = creerBoutonMenu("Zones & mesures", Theme.ZONE);
+                btnZonesAgent.setOnAction(e -> { activer(btnZonesAgent); ouvrirZonesMesures(); });
 
-                Button btnDeclarerIncident = creerBoutonMenu("Déclarer un incident");
-                btnDeclarerIncident.setOnAction(e -> ouvrirIncidents());
+                Button btnDeclarerIncident = creerBoutonMenu("Déclarer un incident", Theme.TRIANGLE);
+                btnDeclarerIncident.setOnAction(e -> { activer(btnDeclarerIncident); ouvrirIncidents(); });
 
                 menu.getChildren().addAll(btnZonesAgent, btnDeclarerIncident);
+                boutonParDefaut = btnZonesAgent;
                 break;
 
             case "Responsable environnemental":
-                Button btnAlertes = creerBoutonMenu("Liste des alertes");
-                btnAlertes.setOnAction(e -> ouvrirListeAlertes());
+                Button btnAlertes = creerBoutonMenu("Liste des alertes", Theme.CLOCHE);
+                btnAlertes.setOnAction(e -> { activer(btnAlertes); ouvrirListeAlertes(); });
 
-                Button btnIncidents = creerBoutonMenu("Gestion des incidents");
-                btnIncidents.setOnAction(e -> ouvrirIncidents());
+                Button btnIncidents = creerBoutonMenu("Gestion des incidents", Theme.TRIANGLE);
+                btnIncidents.setOnAction(e -> { activer(btnIncidents); ouvrirIncidents(); });
 
-                Button btnInterventions = creerBoutonMenu("Interventions");
-                btnInterventions.setOnAction(e -> ouvrirInterventions());
+                Button btnInterventions = creerBoutonMenu("Interventions", Theme.CAMION);
+                btnInterventions.setOnAction(e -> { activer(btnInterventions); ouvrirInterventions(); });
 
-                Button btnRapports = creerBoutonMenu("Historique & rapports");
-                btnRapports.setOnAction(e -> ouvrirHistoriqueRapports());
+                Button btnRapports = creerBoutonMenu("Historique & rapports", Theme.RAPPORT);
+                btnRapports.setOnAction(e -> { activer(btnRapports); ouvrirHistoriqueRapports(); });
 
                 menu.getChildren().addAll(btnAlertes, btnIncidents, btnInterventions, btnRapports);
+                boutonParDefaut = btnAlertes;
                 break;
 
             case "Membre d'équipe":
-                Button btnMissions = creerBoutonMenu("Mes missions");
-                btnMissions.setOnAction(e -> ouvrirInterventions());
+                Button btnMissions = creerBoutonMenu("Mes missions", Theme.MISSION);
+                btnMissions.setOnAction(e -> { activer(btnMissions); ouvrirInterventions(); });
 
                 menu.getChildren().add(btnMissions);
+                boutonParDefaut = btnMissions;
                 break;
 
             default:
                 break;
         }
 
+        // Utilisateur connecté, en bas de la barre latérale
+        Region espace = new Region();
+        VBox.setVgrow(espace, Priority.ALWAYS);
+        Label nomUtilisateur = new Label(utilisateurConnecte.getNom());
+        nomUtilisateur.getStyleClass().add("utilisateur-nom");
+        Label roleUtilisateur = new Label(utilisateurConnecte.getRole());
+        roleUtilisateur.getStyleClass().add("utilisateur-role");
+        VBox utilisateur = new VBox(1, nomUtilisateur, roleUtilisateur);
+        utilisateur.setPadding(new Insets(8, 10, 0, 10));
+        menu.getChildren().addAll(espace, utilisateur);
+
+        activer(boutonParDefaut);
         return menu;
+    }
+
+    private Label section(String texte) {
+        Label l = new Label(texte);
+        l.getStyleClass().add("section-laterale");
+        return l;
+    }
+
+    /** Met en évidence l'entrée du menu de l'écran affiché. */
+    private void activer(Button bouton) {
+        if (boutonActif != null) {
+            boutonActif.getStyleClass().remove("element-lateral-actif");
+        }
+        boutonActif = bouton;
+        if (bouton != null) {
+            bouton.getStyleClass().add("element-lateral-actif");
+            lblTitreEcran.setText(bouton.getText());
+        }
     }
 
     private void ouvrirEcranParDefaut() {
@@ -243,11 +292,11 @@ public class NavigationView {
         root.setCenter(contenu);
     }
 
-    private Button creerBoutonMenu(String texte) {
-        Button btn = new Button(texte);
+    private Button creerBoutonMenu(String texte, String icone) {
+        Button btn = new Button(texte, Theme.icone(icone, 15));
+        btn.getStyleClass().setAll("button", "element-lateral");
         btn.setMaxWidth(Double.MAX_VALUE);
         btn.setAlignment(Pos.CENTER_LEFT);
-        btn.setStyle("-fx-background-color: white; -fx-text-fill: #1E3A5F; -fx-font-weight: bold; -fx-padding: 10;");
         return btn;
     }
 }
