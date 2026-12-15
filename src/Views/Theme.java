@@ -1,5 +1,7 @@
 package Views;
 
+import Models.Parametres;
+import Services.ParametresService;
 import java.net.URL;
 import javafx.scene.Group;
 import javafx.scene.Node;
@@ -36,23 +38,63 @@ public final class Theme {
     public static final String CAMION = "M1 5H14V16H1ZM15 8.5H19L23 12.5V16H15ZM5.5 15A2.5 2.5 0 1 1 5.5 20A2.5 2.5 0 1 1 5.5 15ZM18 15A2.5 2.5 0 1 1 18 20A2.5 2.5 0 1 1 18 15Z";
     public static final String RAPPORT = "M5 2H15L20 7V22H5ZM8 18H10V13H8ZM11.5 18H13.5V10H11.5ZM15 18H17V14.5H15Z";
     public static final String MISSION = "M6 4H8V6H16V4H18V22H6ZM9 2H15V5H9ZM8.5 11.5L10 10L11.3 11.3L14.8 7.8L16.3 9.3L11.3 14.3Z";
+    public static final String TENDANCE = "M2 19.5H22V21.5H2ZM3 15.5L9 9.5L13 13.5L19.6 6.9L18 5.3H22.5V9.8L21 8.3L13 16.3L9 12.3L4.4 16.9Z";
+    public static final String ENGRENAGE = "M19.6 8.9L22.6 9.9L22.6 14.1L19.6 15.1L21.0 18.0L18.0 21.0L15.2 19.6L14.1 22.6L9.9 22.6L8.9 19.6L6.0 21.0L3.0 18.0L4.4 15.2L1.4 14.1L1.4 9.9L4.4 8.9L3.0 6.0L6.0 3.0L8.8 4.4L9.9 1.4L14.1 1.4L15.1 4.4L18.0 3.0L21.0 6.0ZM12 8.5A3.5 3.5 0 1 0 12 15.5A3.5 3.5 0 1 0 12 8.5Z";
 
     private Theme() {
     }
 
-    /** Applique la feuille de style Aquaguard à une fenêtre. */
+    private static Boolean sombreCache;
+
+    /**
+     * Applique le thème Aquaguard à une fenêtre : feuille de style, mode sombre et taille du texte
+     * choisis dans les Paramètres. Peut être rappelée après un changement de réglage.
+     */
     public static void appliquer(Scene scene) {
-        URL css = Theme.class.getResource("aquaguard.css");
-        if (css != null && !scene.getStylesheets().contains(css.toExternalForm())) {
-            scene.getStylesheets().add(css.toExternalForm());
+        URL clair = Theme.class.getResource("aquaguard.css");
+        URL sombre = Theme.class.getResource("aquaguard-sombre.css");
+        scene.getStylesheets().removeIf(f -> f.endsWith("aquaguard.css") || f.endsWith("aquaguard-sombre.css"));
+        if (clair != null) {
+            scene.getStylesheets().add(clair.toExternalForm());
         }
+        if (sombre != null && estSombre()) {
+            scene.getStylesheets().add(sombre.toExternalForm());
+        }
+        if (scene.getRoot() != null) {
+            String style = scene.getRoot().getStyle() == null ? "" : scene.getRoot().getStyle().replaceAll("-fx-font-size: *[0-9]+px;", "");
+            scene.getRoot().setStyle(style + "-fx-font-size: " + ParametresService.get().getParametres().getTailleTexte().getPixels() + "px;");
+        }
+    }
+
+    /** Le mode sombre est-il actif ? (Automatique : lu une fois auprès du système.) */
+    public static boolean estSombre() {
+        Parametres.Theme t = ParametresService.get().getParametres().getTheme();
+        if (t == Parametres.Theme.SOMBRE) {
+            return true;
+        }
+        if (t == Parametres.Theme.CLAIR) {
+            return false;
+        }
+        if (sombreCache == null) {
+            sombreCache = ParametresService.systemeEnModeSombre();
+        }
+        return sombreCache;
+    }
+
+    /** Les animations sont-elles réduites ? (réglage d'accessibilité) */
+    public static boolean animationsReduites() {
+        return ParametresService.get().getParametres().isAnimationsReduites();
     }
 
     /** Applique la feuille de style à une boîte de dialogue. */
     public static void appliquer(Dialog<?> dialogue) {
         URL css = Theme.class.getResource("aquaguard.css");
+        URL sombre = Theme.class.getResource("aquaguard-sombre.css");
         if (css != null) {
             dialogue.getDialogPane().getStylesheets().add(css.toExternalForm());
+        }
+        if (sombre != null && estSombre()) {
+            dialogue.getDialogPane().getStylesheets().add(sombre.toExternalForm());
         }
     }
 

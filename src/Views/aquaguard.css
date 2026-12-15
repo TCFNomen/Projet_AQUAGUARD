@@ -20,6 +20,28 @@
     -ag-corail: #C8413A;
     -ag-corail-texte: #B3362F;
     -ag-ambre-texte: #85540E;
+    -ag-ok-texte: #0B5B56;
+    -ag-bouton-principal: #10706A;
+    -ag-bouton: #E4E8E9;
+    -ag-segment-actif: #FFFFFF;
+    -ag-bouton-survol: #D8DEDF;
+    -ag-bouton-appui: #C9D1D2;
+    -ag-survol: #F0F5F4;
+    -ag-ligne: #EEF1F1;
+    -ag-laterale-survol: #E1E9E8;
+    -ag-indice: #5F6E72;
+    -ag-pouce: #C5CED0;
+    -ag-ambre-fond: #FBF1DC;
+    -ag-ok-fond: #DDEFEC;
+    -ag-ambre-trait: #A86A12;
+    -ag-corail-fond: #FBE9E7;
+
+    /* couleurs de base de JavaFX (Modena), déduites du thème */
+    -fx-base: -ag-bouton;
+    -fx-background: -ag-fond;
+    -fx-control-inner-background: -ag-surface;
+    -fx-text-background-color: -ag-encre;
+    -fx-text-inner-color: -ag-encre;
 
     -fx-font-family: "System";
     -fx-font-size: 13px;
@@ -35,32 +57,32 @@
 
 /* ---------- Boutons : gris clair par défaut, lagune pour l'action principale ---------- */
 .button {
-    -fx-background-color: #E4E8E9;
+    -fx-background-color: -ag-bouton;
     -fx-background-radius: 7;
     -fx-background-insets: 0;
     -fx-padding: 5 14 5 14;
     -fx-text-fill: -ag-encre;
     -fx-cursor: hand;
 }
-.button:hover { -fx-background-color: #D8DEDF; }
-.button:pressed { -fx-background-color: #C9D1D2; }
-.button:focused { -fx-background-color: -ag-lagune, #E4E8E9; -fx-background-insets: 0, 2; }
+.button:hover { -fx-background-color: -ag-bouton-survol; }
+.button:pressed { -fx-background-color: -ag-bouton-appui; }
+.button:focused { -fx-background-color: -ag-lagune, -ag-bouton; -fx-background-insets: 0, 2; }
 .button:default, .bouton-principal {
-    -fx-background-color: -ag-lagune;
+    -fx-background-color: -ag-bouton-principal;
     -fx-text-fill: white;
     -fx-font-weight: bold;
 }
 .button:default:hover, .bouton-principal:hover { -fx-background-color: -ag-lagune-fonce; }
-.button:default:focused, .bouton-principal:focused { -fx-background-color: -ag-encre, -ag-lagune; -fx-background-insets: 0, 2; }
+.button:default:focused, .bouton-principal:focused { -fx-background-color: -ag-encre, -ag-bouton-principal; -fx-background-insets: 0, 2; }
 .bouton-discret { -fx-background-color: transparent; -fx-text-fill: -ag-lagune-fonce; }
-.bouton-discret:hover { -fx-background-color: #E4E8E9; }
+.bouton-discret:hover { -fx-background-color: -ag-bouton; }
 
 /* ---------- Champs ---------- */
 .text-field, .password-field, .text-area, .combo-box, .spinner, .date-picker {
     -fx-background-color: -ag-champ, -ag-surface;
     -fx-background-insets: 0, 1;
     -fx-background-radius: 6, 5;
-    -fx-prompt-text-fill: #6E7C80;
+    -fx-prompt-text-fill: -ag-indice;
 }
 .text-field, .password-field { -fx-padding: 5 8 5 8; }
 .text-area .content { -fx-background-color: -ag-surface; -fx-background-radius: 5; }
@@ -82,9 +104,9 @@
     -fx-padding: 1;
 }
 .list-cell { -fx-background-color: -ag-surface; -fx-text-fill: -ag-encre; -fx-padding: 7 10 7 10; }
-.list-cell:filled:hover { -fx-background-color: #F0F5F4; }
+.list-cell:filled:hover { -fx-background-color: -ag-survol; }
 .list-cell:filled:selected, .table-row-cell:filled:selected {
-    -fx-background-color: -ag-lagune;
+    -fx-background-color: -ag-bouton-principal;
     -fx-background-radius: 6;
     -fx-text-fill: white;
 }
@@ -95,7 +117,7 @@
     -fx-border-color: transparent transparent -ag-separateur transparent;
 }
 .table-view .column-header .label { -fx-text-fill: -ag-texte-2; -fx-font-weight: bold; -fx-font-size: 12px; -fx-alignment: center-left; }
-.table-row-cell { -fx-background-color: -ag-surface; -fx-border-color: transparent transparent #EEF1F1 transparent; -fx-cell-size: 30px; }
+.table-row-cell { -fx-background-color: -ag-surface; -fx-border-color: transparent transparent -ag-ligne transparent; -fx-cell-size: 30px; }
 .table-cell { -fx-text-fill: -ag-encre; -fx-padding: 0 10 0 10; }
 .list-view .placeholder .label, .table-view .placeholder .label { -fx-text-fill: -ag-texte-2; }
 
@@ -103,7 +125,7 @@
 .tab-pane > .tab-header-area { -fx-padding: 0 0 10 0; }
 .tab-pane > .tab-header-area > .tab-header-background { -fx-background-color: transparent; }
 .tab-pane > .tab-header-area > .headers-region {
-    -fx-background-color: #E4E8E9;
+    -fx-background-color: -ag-bouton;
     -fx-background-radius: 999;
     -fx-padding: 2;
 }
@@ -134,7 +156,7 @@
 
 /* ---------- Barres de défilement fines ---------- */
 .scroll-bar { -fx-background-color: transparent; }
-.scroll-bar .thumb { -fx-background-color: #C5CED0; -fx-background-radius: 6; -fx-background-insets: 2; }
+.scroll-bar .thumb { -fx-background-color: -ag-pouce; -fx-background-radius: 6; -fx-background-insets: 2; }
 .scroll-bar .increment-button, .scroll-bar .decrement-button { -fx-padding: 0; -fx-background-color: transparent; }
 .scroll-bar .increment-arrow, .scroll-bar .decrement-arrow { -fx-padding: 0; -fx-shape: ""; }
 
@@ -157,10 +179,10 @@
     -fx-font-weight: normal;
 }
 .element-lateral .icone { -fx-background-color: -ag-lagune; }
-.element-lateral:hover { -fx-background-color: #E1E9E8; }
+.element-lateral:hover { -fx-background-color: -ag-laterale-survol; }
 .element-lateral:focused { -fx-background-color: -ag-lagune-pale; -fx-background-insets: 0; }
 .element-lateral-actif, .element-lateral-actif:hover, .element-lateral-actif:focused {
-    -fx-background-color: -ag-lagune;
+    -fx-background-color: -ag-bouton-principal;
     -fx-text-fill: white;
     -fx-font-weight: bold;
 }
@@ -199,3 +221,46 @@
 .dialog-pane { -fx-background-color: -ag-surface; }
 .dialog-pane > .header-panel { -fx-background-color: -ag-fond; }
 .dialog-pane > .header-panel .label { -fx-font-size: 14px; -fx-font-weight: bold; }
+
+/* ---------- Écran Tendance et prévision ---------- */
+.bandeau-prevision { -fx-background-radius: 10; -fx-padding: 12 16 12 16; }
+.bandeau-prevision-normal { -fx-background-color: -ag-ok-fond; }
+.bandeau-prevision-avert { -fx-background-color: -ag-ambre-fond; }
+.bandeau-prevision-alerte { -fx-background-color: -ag-corail-fond; }
+.prevision-texte { -fx-font-size: 16px; -fx-font-weight: bold; }
+.prevision-normal { -fx-text-fill: -ag-ok-texte; }
+.prevision-avert { -fx-text-fill: -ag-ambre-texte; }
+.prevision-alerte { -fx-text-fill: -ag-corail-texte; }
+.boite { -fx-background-color: -ag-surface; -fx-background-radius: 10; -fx-border-color: -ag-separateur; -fx-border-radius: 10; }
+.chiffre-libelle { -fx-font-size: 11px; -fx-text-fill: -ag-texte-2; }
+.chiffre-valeur { -fx-font-size: 16px; -fx-font-weight: bold; -fx-text-fill: -ag-encre; }
+.graduation { -fx-font-size: 11px; -fx-fill: -ag-texte-2; }
+
+/* ---------- Paramètres ---------- */
+.titre-section-reglages { -fx-font-size: 12px; -fx-font-weight: bold; -fx-text-fill: -ag-texte-2; -fx-padding: 14 4 6 4; }
+.ligne-reglage { -fx-padding: 10 14 10 14; -fx-border-color: transparent transparent -ag-separateur transparent; }
+.aide-reglage { -fx-font-size: 11px; -fx-text-fill: -ag-texte-2; }
+.check-box { -fx-text-fill: -ag-encre; }
+.check-box > .box { -fx-background-color: -ag-champ, -ag-surface; -fx-background-insets: 0, 1; -fx-background-radius: 4, 3; }
+.check-box:selected > .box { -fx-background-color: -ag-bouton-principal; }
+.check-box:selected > .box > .mark { -fx-background-color: white; }
+.slider .track { -fx-background-color: -ag-bouton; }
+.slider .thumb { -fx-background-color: -ag-champ, white; -fx-background-insets: 0, 1; }
+
+/* ---------- Graphique de prévision ---------- */
+.g-grille { -fx-stroke: -ag-separateur; }
+.g-bande { -fx-fill: -ag-bouton-principal; -fx-opacity: 0.18; }
+.g-seuil { -fx-stroke: -ag-lagune; -fx-stroke-width: 1.5; }
+.g-maintenant { -fx-stroke: -ag-texte-2; -fx-stroke-dash-array: 3 4; }
+.g-courbe { -fx-stroke: -ag-encre; -fx-stroke-width: 2; -fx-fill: transparent; -fx-stroke-line-join: round; }
+.g-point { -fx-fill: -ag-lagune; -fx-stroke: -ag-surface; -fx-stroke-width: 1.5; }
+.g-point-hors { -fx-fill: -ag-corail; -fx-stroke: -ag-surface; -fx-stroke-width: 1.5; }
+.g-prevision { -fx-stroke-width: 2.5; -fx-stroke-dash-array: 7 6; -fx-stroke-line-cap: round; }
+.g-prevision-normal { -fx-stroke: -ag-lagune; }
+.g-prevision-avert { -fx-stroke: -ag-ambre-trait; }
+.g-prevision-alerte { -fx-stroke: -ag-corail; }
+.g-croisement { -fx-fill: transparent; -fx-stroke-width: 2.5; }
+.g-texte-croisement { -fx-font-size: 12px; -fx-font-weight: bold; }
+.g-texte-croisement.prevision-normal { -fx-fill: -ag-ok-texte; }
+.g-texte-croisement.prevision-avert { -fx-fill: -ag-ambre-texte; }
+.g-texte-croisement.prevision-alerte { -fx-fill: -ag-corail-texte; }

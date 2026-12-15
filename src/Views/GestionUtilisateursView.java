@@ -30,7 +30,7 @@ public class GestionUtilisateursView {
 
     public VBox getVue() {
         Label titre = new Label("Gestion des utilisateurs");
-        titre.setStyle("-fx-font-size: 22px; -fx-font-weight: bold; -fx-text-fill: #0C2D3A;");
+        titre.setStyle("-fx-font-size: 22px; -fx-font-weight: bold; -fx-text-fill: -ag-encre;");
 
         TextField champRecherche = new TextField();
         champRecherche.setPromptText("Rechercher par nom ou email...");
@@ -103,7 +103,7 @@ public class GestionUtilisateursView {
         Label messageStatut = new Label("");
 
         Button btnAjouter = new Button("Ajouter utilisateur");
-        btnAjouter.setStyle("-fx-background-color: #10706A; -fx-text-fill: white; -fx-font-weight: bold;");
+        btnAjouter.setStyle("-fx-background-color: -ag-bouton-principal; -fx-text-fill: white; -fx-font-weight: bold;");
 
         Button btnSupprimer = new Button("Supprimer la sélection");
         btnSupprimer.setStyle("-fx-background-color: #C8413A; -fx-text-fill: white;");
@@ -116,22 +116,22 @@ public class GestionUtilisateursView {
             String matricule = champMatricule.getText().trim();
 
             if (nom.isEmpty() || email.isEmpty() || mdp.isEmpty()) {
-                messageStatut.setStyle("-fx-text-fill: #B3362F; -fx-font-weight: bold;");
+                messageStatut.setStyle("-fx-text-fill: -ag-corail-texte; -fx-font-weight: bold;");
                 messageStatut.setText("Veuillez remplir le nom, l'email et le mot de passe.");
                 return;
             }
             if (!email.contains("@")) {
-                messageStatut.setStyle("-fx-text-fill: #B3362F; -fx-font-weight: bold;");
+                messageStatut.setStyle("-fx-text-fill: -ag-corail-texte; -fx-font-weight: bold;");
                 messageStatut.setText("Format d'email invalide.");
                 return;
             }
             if (utilisateurService.emailExiste(email)) {
-                messageStatut.setStyle("-fx-text-fill: #B3362F; -fx-font-weight: bold;");
+                messageStatut.setStyle("-fx-text-fill: -ag-corail-texte; -fx-font-weight: bold;");
                 messageStatut.setText("Cet email est déjà utilisé.");
                 return;
             }
             if (role.equals("Agent de surveillance") && matricule.isEmpty()) {
-                messageStatut.setStyle("-fx-text-fill: #B3362F; -fx-font-weight: bold;");
+                messageStatut.setStyle("-fx-text-fill: -ag-corail-texte; -fx-font-weight: bold;");
                 messageStatut.setText("Veuillez saisir le matricule de l'agent.");
                 return;
             }
@@ -164,7 +164,7 @@ public class GestionUtilisateursView {
                 champEmail.clear();
                 champMdp.clear();
                 champMatricule.clear();
-                messageStatut.setStyle("-fx-text-fill: #0B5B56; -fx-font-weight: bold;");
+                messageStatut.setStyle("-fx-text-fill: -ag-ok-texte; -fx-font-weight: bold;");
                 messageStatut.setText("Utilisateur ajouté avec succès.");
             }
         });
@@ -172,19 +172,19 @@ public class GestionUtilisateursView {
         btnSupprimer.setOnAction(e -> {
             Utilisateur selection = listeVue.getSelectionModel().getSelectedItem();
             if (selection == null) {
-                messageStatut.setStyle("-fx-text-fill: #B3362F; -fx-font-weight: bold;");
+                messageStatut.setStyle("-fx-text-fill: -ag-corail-texte; -fx-font-weight: bold;");
                 messageStatut.setText("Veuillez sélectionner un utilisateur à supprimer.");
                 return;
             }
             if (selection.getId() == utilisateurConnecte.getId()) {
-                messageStatut.setStyle("-fx-text-fill: #B3362F; -fx-font-weight: bold;");
+                messageStatut.setStyle("-fx-text-fill: -ag-corail-texte; -fx-font-weight: bold;");
                 messageStatut.setText("Impossible de supprimer le compte actuellement connecté.");
                 return;
             }
 
             utilisateurService.supprimerUtilisateur(selection.getId());
             rafraichirListe(utilisateurService.getUtilisateurs());
-            messageStatut.setStyle("-fx-text-fill: #0B5B56; -fx-font-weight: bold;");
+            messageStatut.setStyle("-fx-text-fill: -ag-ok-texte; -fx-font-weight: bold;");
             messageStatut.setText("Utilisateur supprimé.");
         });
 

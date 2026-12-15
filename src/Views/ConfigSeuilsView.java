@@ -27,11 +27,11 @@ public class ConfigSeuilsView {
 
     public VBox getVue() {
         Label titre = new Label("Configuration des seuils d'alerte");
-        titre.setStyle("-fx-font-size: 22px; -fx-font-weight: bold; -fx-text-fill: #0C2D3A;");
+        titre.setStyle("-fx-font-size: 22px; -fx-font-weight: bold; -fx-text-fill: -ag-encre;");
 
         Label note = new Label("Seuils fictifs et strictement pédagogiques : ils servent à la démonstration, "
                 + "pas à juger la qualité réelle d'une eau.");
-        note.setStyle("-fx-text-fill: #5B6B70;");
+        note.setStyle("-fx-text-fill: -ag-texte-2;");
 
         listeVue = new ListView<Seuil>();
         listeVue.setPrefHeight(200);
@@ -62,7 +62,7 @@ public class ConfigSeuilsView {
         formulaire.setAlignment(Pos.CENTER_LEFT);
 
         Button btnAjouter = new Button("Ajouter un seuil");
-        btnAjouter.setStyle("-fx-background-color: #10706A; -fx-text-fill: white; -fx-font-weight: bold;");
+        btnAjouter.setStyle("-fx-background-color: -ag-bouton-principal; -fx-text-fill: white; -fx-font-weight: bold;");
         btnAjouter.setOnAction(e -> ajouter());
 
         Button btnModifier = new Button("Modifier le seuil sélectionné");
@@ -158,12 +158,12 @@ public class ConfigSeuilsView {
     }
 
     private void afficherErreur(String message) {
-        messageStatut.setStyle("-fx-text-fill: #B3362F; -fx-font-weight: bold;");
+        messageStatut.setStyle("-fx-text-fill: -ag-corail-texte; -fx-font-weight: bold;");
         messageStatut.setText(message);
     }
 
     private void afficherSucces(String message) {
-        messageStatut.setStyle("-fx-text-fill: #0B5B56; -fx-font-weight: bold;");
+        messageStatut.setStyle("-fx-text-fill: -ag-ok-texte; -fx-font-weight: bold;");
         messageStatut.setText(message);
     }
 }

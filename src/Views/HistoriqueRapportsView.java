@@ -47,7 +47,7 @@ public class HistoriqueRapportsView {
         conteneur.setPadding(new Insets(20));
 
         Label titre = new Label("Historique & Rapports");
-        titre.setStyle("-fx-font-size: 22px; -fx-font-weight: bold; -fx-text-fill: #0C2D3A;");
+        titre.setStyle("-fx-font-size: 22px; -fx-font-weight: bold; -fx-text-fill: -ag-encre;");
 
         cbZone = new ComboBox<>();
         cbZone.getItems().add("Toutes");

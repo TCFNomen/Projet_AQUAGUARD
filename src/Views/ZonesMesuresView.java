@@ -93,7 +93,7 @@ public class ZonesMesuresView {
 
     public VBox getVue() {
         Label titre = new Label("Zones de surveillance & mesures");
-        titre.setStyle("-fx-font-size: 22px; -fx-font-weight: bold; -fx-text-fill: #0C2D3A;");
+        titre.setStyle("-fx-font-size: 22px; -fx-font-weight: bold; -fx-text-fill: -ag-encre;");
 
         lblMessage = new Label();
         lblMessage.setWrapText(true);
@@ -112,7 +112,7 @@ public class ZonesMesuresView {
         onglets.setTabClosingPolicy(TabPane.TabClosingPolicy.UNAVAILABLE);
         onglets.getTabs().add(new Tab("Mesures", creerPanneauMesures()));
         Label aideCarte = new Label("Zoom : molette ou + / −. Déplacement : faire glisser. Clic sur un symbole : choisir la zone.");
-        aideCarte.setStyle("-fx-text-fill: #5B6B70;");
+        aideCarte.setStyle("-fx-text-fill: -ag-texte-2;");
         aideCarte.setWrapText(true);
         aideCarte.setMinHeight(Region.USE_PREF_SIZE);
         VBox panneauCarte = new VBox(8, aideCarte, carte.getVue());
@@ -329,9 +329,9 @@ public class ZonesMesuresView {
         grille.addRow(1, etiquette("Turb. (NTU) :"), champTurbidite, etiquette("Cond. (µS/cm) :"), champConductivite);
 
         Button btnEnregistrer = new Button("Enregistrer la mesure");
-        btnEnregistrer.setStyle("-fx-background-color: #10706A; -fx-text-fill: white; -fx-font-weight: bold;");
+        btnEnregistrer.setStyle("-fx-background-color: -ag-bouton-principal; -fx-text-fill: white; -fx-font-weight: bold;");
         Button btnSimuler = new Button("Simuler une mesure");
-        btnSimuler.setStyle("-fx-background-color: #E4E8E9; -fx-text-fill: #0C2D3A;");
+        btnSimuler.setStyle("-fx-background-color: -ag-bouton; -fx-text-fill: -ag-encre;");
         HBox boutons = new HBox(10, btnEnregistrer, btnSimuler);
         boutons.setAlignment(Pos.CENTER_LEFT);
 
@@ -422,8 +422,8 @@ public class ZonesMesuresView {
                     + " (" + a.getNiveau() + ")";
         }
         lblMessage.setStyle(grave
-                ? "-fx-text-fill: #B3362F; -fx-font-weight: bold;"
-                : "-fx-text-fill: #85540E; -fx-font-weight: bold;");
+                ? "-fx-text-fill: -ag-corail-texte; -fx-font-weight: bold;"
+                : "-fx-text-fill: -ag-ambre-texte; -fx-font-weight: bold;");
         lblMessage.setText(texte + "\n⚠ " + alertes.size() + " anomalie(s) détectée(s), alerte(s) créée(s) à vérifier :"
                 + details);
     }
@@ -490,12 +490,12 @@ public class ZonesMesuresView {
     }
 
     private void afficherSucces(String texte) {
-        lblMessage.setStyle("-fx-text-fill: #0B5B56; -fx-font-weight: bold;");
+        lblMessage.setStyle("-fx-text-fill: -ag-ok-texte; -fx-font-weight: bold;");
         lblMessage.setText(texte);
     }
 
     private void afficherErreur(String texte) {
-        lblMessage.setStyle("-fx-text-fill: #B3362F; -fx-font-weight: bold;");
+        lblMessage.setStyle("-fx-text-fill: -ag-corail-texte; -fx-font-weight: bold;");
         lblMessage.setText(texte);
     }
 }
