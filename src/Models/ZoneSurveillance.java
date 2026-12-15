@@ -18,6 +18,9 @@ public class ZoneSurveillance {
     private TypeZone type;
     private int priorite;
     private ArrayList<MesureEau> mesures;
+    // Position sur la carte (null = zone pas encore placée)
+    private Double latitude;
+    private Double longitude;
 
     public ZoneSurveillance() {
         this.mesures = new ArrayList<MesureEau>();
@@ -124,6 +127,45 @@ public class ZoneSurveillance {
             return null;
         }
         return mesures.get(mesures.size() - 1);
+    }
+
+    public Double getLatitude() {
+        return latitude;
+    }
+
+    public Double getLongitude() {
+        return longitude;
+    }
+
+    /** Indique si la zone peut être affichée sur la carte. */
+    public boolean aDesCoordonnees() {
+        return latitude != null && longitude != null;
+    }
+
+    /**
+     * Place la zone sur la carte. Les deux valeurs vont ensemble : toutes deux null pour retirer la position.
+     * @throws IllegalArgumentException si une seule valeur est donnée ou si elle est hors limites
+     */
+    public void setCoordonnees(Double latitude, Double longitude) {
+        verifierCoordonnees(latitude, longitude);
+        this.latitude = latitude;
+        this.longitude = longitude;
+    }
+
+    /** Vérifie une position sans modifier de zone (utilisé avant d'ajouter ou de modifier). */
+    public static void verifierCoordonnees(Double latitude, Double longitude) {
+        if (latitude == null && longitude == null) {
+            return;
+        }
+        if (latitude == null || longitude == null) {
+            throw new IllegalArgumentException("Indiquez la latitude et la longitude, ou laissez les deux vides.");
+        }
+        if (latitude < -90 || latitude > 90) {
+            throw new IllegalArgumentException("La latitude doit être comprise entre -90 et 90.");
+        }
+        if (longitude < -180 || longitude > 180) {
+            throw new IllegalArgumentException("La longitude doit être comprise entre -180 et 180.");
+        }
     }
 
     @Override

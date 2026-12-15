@@ -100,7 +100,8 @@ public class PersistanceService {
                     + z.getNom() + ";"
                     + z.getLocalisation() + ";"
                     + z.getType().name() + ";"
-                    + z.getPriorite();
+                    + z.getPriorite() + ";"
+                    + (z.aDesCoordonnees() ? z.getLatitude() + ";" + z.getLongitude() : ";");
             lignes.add(ligne);
         }
         sauvegarderLignes("zones.txt", lignes);
@@ -114,7 +115,16 @@ public class PersistanceService {
                 int id = Integer.parseInt(p[0]);
                 TypeZone type = TypeZone.valueOf(p[3]);
                 int priorite = Integer.parseInt(p[4]);
-                zones.add(new ZoneSurveillance(id, p[1], p[2], type, priorite));
+                ZoneSurveillance z = new ZoneSurveillance(id, p[1], p[2], type, priorite);
+                // Coordonnées (colonnes 6 et 7) : absentes dans les anciens fichiers
+                if (p.length >= 7 && !p[5].isEmpty() && !p[6].isEmpty()) {
+                    try {
+                        z.setCoordonnees(Double.parseDouble(p[5]), Double.parseDouble(p[6]));
+                    } catch (IllegalArgumentException e) {
+                        // coordonnées illisibles : la zone reste sans position
+                    }
+                }
+                zones.add(z);
             }
         }
         return zones;
