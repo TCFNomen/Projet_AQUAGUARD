@@ -49,7 +49,7 @@
                 padding: 8px 14px; border-radius: 8px; font-size: 13px; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3); }
 
   /* Mode sombre : fond de carte sombre natif (pas de filtre CSS, trop lent dans JavaFX), fiches et légende sombres */
-  .sombre .leaflet-container { background: #1C1C1E; }
+  .sombre .leaflet-container { background: #0B1418; }
   .sombre .leaflet-popup-content-wrapper, .sombre .leaflet-popup-tip { background: #26292B; }
   .sombre .fiche, .sombre .fiche .ligne b, .sombre .fiche .coord { color: #F2F4F5; }
   .sombre .fiche .lieu, .sombre .fiche .ligne { color: #A3ADB0; }
@@ -73,18 +73,14 @@
   var OPTIONS_TUILES = { maxZoom: 19, updateWhenZooming: false, keepBuffer: 4 };
   var tuiles = null;
 
-  // Fond clair : OpenStreetMap ; fond sombre : CARTO (données OpenStreetMap)
+  // Fond OpenStreetMap (sans clé) ; en mode sombre, tuiles semi-transparentes sur un fond sombre :
+  // la carte devient sombre sans filtre CSS (trop lent dans JavaFX).
   function choisirFond(sombre) {
     if (tuiles) { carte.removeLayer(tuiles); }
     var o = {}; for (var k in OPTIONS_TUILES) { o[k] = OPTIONS_TUILES[k]; }
-    if (sombre) {
-      o.subdomains = 'abcd';
-      o.attribution = '&copy; contributeurs <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>';
-      tuiles = L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png', o);
-    } else {
-      o.attribution = '&copy; contributeurs <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>';
-      tuiles = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', o);
-    }
+    o.attribution = '&copy; contributeurs <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>';
+    o.opacity = sombre ? 0.42 : 1;
+    tuiles = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', o);
     tuiles.on('tileerror', function () { erreurs++; if (erreurs >= 3) { document.getElementById('hors-ligne').style.display = 'block'; } });
     tuiles.on('tileload', function () { erreurs = 0; document.getElementById('hors-ligne').style.display = 'none'; });
     tuiles.addTo(carte);
