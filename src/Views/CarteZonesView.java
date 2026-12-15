@@ -8,6 +8,7 @@ import Models.ZoneSurveillance;
 import Services.AlerteService;
 import java.net.URL;
 import java.util.List;
+import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import javafx.concurrent.Worker;
 import javafx.scene.layout.StackPane;
@@ -34,6 +35,10 @@ public class CarteZonesView {
     private ZoneSurveillance zoneEnAttente;
     private boolean premierAffichage = true;
     private Consumer<Integer> surZoneChoisie;
+    private BiConsumer<Double, Double> surPosition;
+    private boolean placement = false;
+    private Double repereLat;
+    private Double repereLon;
 
     public CarteZonesView(AlerteService alerteService) {
         this.alerteService = alerteService;
@@ -46,6 +51,15 @@ public class CarteZonesView {
         // La page appelle alert("zone:<id>") quand on clique sur un marqueur
         moteur.setOnAlert(evenement -> {
             String message = evenement.getData();
+            if (message != null && message.startsWith("position:") && surPosition != null) {
+                String[] p = message.substring(9).split("/");
+                try {
+                    surPosition.accept(Double.parseDouble(p[0]), Double.parseDouble(p[1]));
+                } catch (RuntimeException e) {
+                    // message inattendu : ignoré
+                }
+                return;
+            }
             if (message != null && message.startsWith("zone:") && surZoneChoisie != null) {
                 try {
                     surZoneChoisie.accept(Integer.parseInt(message.substring(5)));
@@ -58,6 +72,9 @@ public class CarteZonesView {
         moteur.getLoadWorker().stateProperty().addListener((obs, ancien, etat) -> {
             if (etat == Worker.State.SUCCEEDED) {
                 pageChargee = true;
+                moteur.executeScript("document.body.className = '" + (Theme.estSombre() ? "sombre" : "") + "'");
+                moteur.executeScript("activerPlacement(" + placement + ")");
+                envoyerRepere();
                 if (zonesEnAttente != null) {
                     afficherZones(zonesEnAttente);
                 }
@@ -91,6 +108,33 @@ public class CarteZonesView {
         this.surZoneChoisie = action;
     }
 
+    /** Position choisie par un clic sur la carte (ou en déplaçant le repère), en mode placement. */
+    public void setSurPosition(BiConsumer<Double, Double> action) {
+        this.surPosition = action;
+    }
+
+    /** Mode placement (administrateur) : un clic sur la carte choisit la position d'une zone. */
+    public void activerPlacement(boolean oui) {
+        placement = oui;
+        if (pageChargee) {
+            moteur.executeScript("activerPlacement(" + oui + ")");
+        }
+    }
+
+    /** Affiche le repère de la position en cours de saisie (null : le retire). */
+    public void placerRepere(Double lat, Double lon) {
+        repereLat = lat;
+        repereLon = lon;
+        envoyerRepere();
+    }
+
+    private void envoyerRepere() {
+        if (pageChargee) {
+            moteur.executeScript(repereLat == null || repereLon == null ? "placerRepere(null, null)"
+                    : "placerRepere(" + repereLat + ", " + repereLon + ")");
+        }
+    }
+
     /** Affiche (ou met à jour) les zones placées sur la carte. */
     public void afficherZones(List<ZoneSurveillance> zones) {
         zonesEnAttente = zones;
@@ -113,6 +157,9 @@ public class CarteZonesView {
                 .append(",\"lon\":").append(z.getLongitude())
                 .append(",\"etat\":\"").append(etat).append('"')
                 .append(",\"resume\":").append(texteJson(resume(z, etat)))
+                .append(",\"type\":").append(texteJson(z.getType().getLibelle()))
+                .append(",\"priorite\":").append(z.getPriorite())
+                .append(",\"valeurs\":").append(texteJson(valeurs(z)))
                 .append('}');
         }
         json.append(']');
@@ -160,7 +207,17 @@ public class CarteZonesView {
             return "Aucune mesure pour l'instant";
         }
         String debut = "alerte".equals(etat) ? "Alerte" : ("avert".equals(etat) ? "Avertissement" : "Dans la norme");
-        return debut + " (dernière mesure : " + m.getDate() + ")";
+        return debut + " · " + ZonesMesuresView.dateLisible(m.getDate());
+    }
+
+    /** Valeurs de la dernière mesure, pour la fiche de la carte. */
+    private String valeurs(ZoneSurveillance zone) {
+        MesureEau m = zone.getDerniereMesure();
+        if (m == null) {
+            return "";
+        }
+        return "pH " + Saisie.format(m.getPh()) + " · " + Saisie.format(m.getTemperature()) + " °C · "
+                + Saisie.format(m.getTurbidite()) + " NTU · " + Saisie.format(m.getConductivite()) + " µS/cm";
     }
 
     /** Texte JSON sûr : guillemets, barres obliques inverses et caractères de contrôle échappés. */

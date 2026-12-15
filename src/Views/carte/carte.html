@@ -6,24 +6,66 @@
 <link rel="stylesheet" href="leaflet.css">
 <style>
   html, body, #carte { margin: 0; padding: 0; width: 100%; height: 100%; }
-  body { font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif; }
-  .marqueur { width: 26px; height: 26px; border-radius: 13px; border: 2px solid #FFFFFF; box-sizing: border-box;
-              color: #FFFFFF; font: bold 13px/22px Arial, sans-serif; text-align: center;
-              box-shadow: 0 1px 4px rgba(0, 0, 0, 0.45); cursor: pointer; }
+  body { font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif; background: #DDE6E5; }
+  #carte { border-radius: 12px; }
+  .marqueur { width: 28px; height: 28px; border-radius: 14px; border: 2px solid #FFFFFF; box-sizing: border-box;
+              color: #FFFFFF; font: bold 13px/24px Arial, sans-serif; text-align: center; position: relative;
+              box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45); cursor: pointer;
+              -webkit-transition: -webkit-transform 0.15s ease-out; transition: transform 0.15s ease-out; }
+  .marqueur:hover { -webkit-transform: scale(1.25); transform: scale(1.25); }
   .marqueur.alerte { background: #C8413A; }
   .marqueur.avert  { background: #A86A12; }
   .marqueur.ok     { background: #10706A; }
-  .marqueur.choisi { box-shadow: 0 0 0 3px #FFFFFF, 0 0 0 6px #0C2D3A; }
-  .fiche { min-width: 190px; font-size: 13px; color: #0C2D3A; }
-  .fiche b { display: block; font-size: 14px; margin-bottom: 2px; }
-  .fiche .etat { font-weight: bold; margin-top: 4px; }
-  .fiche .alerte { color: #B3362F; } .fiche .avert { color: #85540E; } .fiche .ok { color: #0B5B56; }
-  .legende { background: #FFFFFF; padding: 6px 10px; border-radius: 6px; font-size: 12px; color: #0C2D3A;
+  .marqueur.choisi { box-shadow: 0 0 0 3px #FFFFFF, 0 0 0 6px #0C2D3A, 0 2px 8px rgba(0, 0, 0, 0.5); }
+  /* Halo qui pulse autour des zones en alerte */
+  .marqueur.alerte:after { content: ""; position: absolute; left: -8px; top: -8px; width: 40px; height: 40px;
+              border-radius: 20px; border: 2px solid #E5675F; box-sizing: border-box; pointer-events: none;
+              -webkit-animation: pulse 1.6s ease-out infinite; animation: pulse 1.6s ease-out infinite; }
+  @-webkit-keyframes pulse { 0% { -webkit-transform: scale(0.6); opacity: 0.9; } 100% { -webkit-transform: scale(1.5); opacity: 0; } }
+  @keyframes pulse { 0% { transform: scale(0.6); opacity: 0.9; } 100% { transform: scale(1.5); opacity: 0; } }
+
+  .repere { width: 22px; height: 22px; border-radius: 11px 11px 11px 0; background: #0C2D3A; border: 3px solid #FFFFFF;
+            box-sizing: border-box; -webkit-transform: rotate(-45deg); transform: rotate(-45deg);
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5); cursor: move; }
+
+  .leaflet-popup-content-wrapper { border-radius: 12px; }
+  .leaflet-popup-content { margin: 12px 14px; }
+  .fiche { min-width: 210px; font-size: 13px; color: #0C2D3A; }
+  .fiche .nom { font-size: 15px; font-weight: bold; margin-bottom: 1px; }
+  .fiche .lieu { color: #5B6B70; margin-bottom: 8px; }
+  .fiche .badges span { display: inline-block; font-size: 11px; font-weight: bold; padding: 2px 8px; border-radius: 999px;
+                        margin-right: 4px; background: #E4E8E9; color: #5B6B70; }
+  .fiche .badges span.alerte { background: #C8413A; color: #FFFFFF; }
+  .fiche .badges span.avert { background: #FBF1DC; color: #85540E; }
+  .fiche .badges span.ok { background: #DDEFEC; color: #0B5B56; }
+  .fiche .ligne { margin-top: 8px; font-size: 12px; color: #5B6B70; }
+  .fiche .ligne b { color: #0C2D3A; font-weight: 600; }
+  .fiche .coord { font-family: Consolas, Menlo, monospace; font-size: 12px; color: #0C2D3A; }
+
+  .legende { background: #FFFFFF; padding: 6px 10px; border-radius: 8px; font-size: 12px; color: #0C2D3A;
              box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3); line-height: 18px; }
   .legende span { font-weight: bold; }
+  .leaflet-tooltip { font-weight: 600; border-radius: 6px; }
+  .placement { cursor: crosshair; }
   #hors-ligne { position: absolute; z-index: 1000; left: 50%; bottom: 44px; transform: translateX(-50%);
                 -webkit-transform: translateX(-50%); background: #FBE9E7; color: #7B241C;
-                padding: 8px 14px; border-radius: 6px; font-size: 13px; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3); }
+                padding: 8px 14px; border-radius: 8px; font-size: 13px; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3); }
+
+  /* Mode sombre : fond de carte assombri, fiches et légende sombres */
+  body.sombre { background: #1C1C1E; }
+  .sombre .leaflet-tile-pane { -webkit-filter: invert(1) hue-rotate(180deg) brightness(0.9) contrast(0.9) saturate(0.6);
+                               filter: invert(1) hue-rotate(180deg) brightness(0.9) contrast(0.9) saturate(0.6); }
+  .sombre .leaflet-container { background: #1C1C1E; }
+  .sombre .leaflet-popup-content-wrapper, .sombre .leaflet-popup-tip { background: #26292B; }
+  .sombre .fiche, .sombre .fiche .ligne b, .sombre .fiche .coord { color: #F2F4F5; }
+  .sombre .fiche .lieu, .sombre .fiche .ligne { color: #A3ADB0; }
+  .sombre .fiche .badges span { background: #3A3A3C; color: #A3ADB0; }
+  .sombre .fiche .badges span.avert { background: #3A2E17; color: #E8B465; }
+  .sombre .fiche .badges span.ok { background: #16302D; color: #7CC4BA; }
+  .sombre .legende { background: #26292B; color: #F2F4F5; }
+  .sombre .leaflet-bar a { background: #26292B; color: #F2F4F5; border-bottom-color: #3A3A3C; }
+  .sombre .leaflet-control-attribution { background: rgba(28, 28, 30, 0.8); color: #A3ADB0; }
+  .sombre .leaflet-control-attribution a { color: #7CC4BA; }
 </style>
 </head>
 <body>
@@ -46,7 +88,7 @@
   var legende = L.control({ position: 'bottomleft' });
   legende.onAdd = function () {
     var div = L.DomUtil.create('div', 'legende');
-    div.innerHTML = '<span style="color:#B3362F">&#9650;</span> Alerte &nbsp; <span style="color:#85540E">&#9670;</span> Avertissement &nbsp; <span style="color:#0B5B56">&#9679;</span> Normal';
+    div.innerHTML = '<span style="color:#E5675F">&#9650;</span> Alerte &nbsp; <span style="color:#D99A3D">&#9670;</span> Avertissement &nbsp; <span style="color:#4FB3A6">&#9679;</span> Normal';
     return div;
   };
   legende.addTo(carte);
@@ -54,27 +96,46 @@
   var calque = L.layerGroup().addTo(carte);
   var marqueurs = {};
   var SYMBOLES = { alerte: '▲', avert: '◆', ok: '●' };
+  var ETATS = { alerte: 'Alerte', avert: 'Avertissement', ok: 'Normal' };
+
+  function element(tag, classe, texte) {
+    var e = document.createElement(tag);
+    if (classe) { e.className = classe; }
+    if (texte !== undefined) { e.textContent = texte; }
+    return e;
+  }
+
+  function degres(v, pos, neg) { return Math.abs(v).toFixed(4).replace('.', ',') + '° ' + (v >= 0 ? pos : neg); }
 
   // Fiche d'une zone, construite avec textContent (les noms saisis ne sont jamais interprétés comme du HTML)
   function fiche(z) {
-    var div = document.createElement('div'); div.className = 'fiche';
-    var nom = document.createElement('b'); nom.textContent = z.nom; div.appendChild(nom);
-    var lieu = document.createElement('div'); lieu.textContent = z.lieu; div.appendChild(lieu);
-    var etat = document.createElement('div'); etat.className = 'etat ' + z.etat; etat.textContent = SYMBOLES[z.etat] + ' ' + z.resume; div.appendChild(etat);
+    var div = element('div', 'fiche');
+    div.appendChild(element('div', 'nom', z.nom));
+    div.appendChild(element('div', 'lieu', z.lieu || 'Pas de description du lieu'));
+    var badges = element('div', 'badges');
+    badges.appendChild(element('span', '', z.type));
+    badges.appendChild(element('span', z.etat, SYMBOLES[z.etat] + ' ' + ETATS[z.etat]));
+    badges.appendChild(element('span', '', 'Priorité ' + z.priorite + '/5'));
+    div.appendChild(badges);
+    var etat = element('div', 'ligne'); etat.appendChild(element('b', '', z.resume)); div.appendChild(etat);
+    if (z.valeurs) { div.appendChild(element('div', 'ligne', z.valeurs)); }
+    div.appendChild(element('div', 'ligne coord', degres(z.lat, 'N', 'S') + '  ·  ' + degres(z.lon, 'E', 'O')));
     return div;
   }
 
   // Appelée par Java avec la liste des zones placées
   function afficherZones(zones, recentrer) {
+    carte.closePopup();
     calque.clearLayers();
     marqueurs = {};
     var bornes = [];
     for (var i = 0; i < zones.length; i++) {
       (function (z) {
-        var icone = L.divIcon({ className: '', iconSize: [26, 26], iconAnchor: [13, 13], popupAnchor: [0, -14],
+        var icone = L.divIcon({ className: '', iconSize: [28, 28], iconAnchor: [14, 14], popupAnchor: [0, -16],
                                 html: '<div class="marqueur ' + z.etat + '">' + SYMBOLES[z.etat] + '</div>' });
         var m = L.marker([z.lat, z.lon], { icon: icone, title: z.nom + ' : ' + z.resume, keyboard: true, riseOnHover: true });
         m.bindPopup(fiche(z));
+        m.bindTooltip(z.nom, { direction: 'top', offset: [0, -16] });
         // Prévenir Java qu'une zone a été choisie sur la carte
         m.on('click', function () { alert('zone:' + z.id); });
         m.addTo(calque);
@@ -98,6 +159,41 @@
     carte.setView(m.getLatLng(), Math.max(carte.getZoom(), 13));
     m.openPopup();
   }
+
+  // ---- Placement d'une zone (administrateur) : clic sur la carte, repère déplaçable ----
+  var placement = false;
+  var repere = null;
+
+  function activerPlacement(oui) {
+    placement = oui;
+    var c = document.getElementById('carte');
+    c.className = c.className.replace(' placement', '') + (oui ? ' placement' : '');
+  }
+
+  function envoyerPosition(p) { alert('position:' + p.lat.toFixed(5) + '/' + p.lng.toFixed(5)); }
+
+  // Appelée par Java (null : retire le repère)
+  function placerRepere(lat, lon) {
+    if (lat === null || lon === null) {
+      if (repere) { carte.removeLayer(repere); repere = null; }
+      return;
+    }
+    if (!repere) {
+      var icone = L.divIcon({ className: '', iconSize: [22, 22], iconAnchor: [11, 22], html: '<div class="repere"></div>' });
+      repere = L.marker([lat, lon], { icon: icone, draggable: true, zIndexOffset: 1000, title: 'Nouvelle position' }).addTo(carte);
+      repere.bindTooltip('Nouvelle position : faites-moi glisser', { direction: 'top', offset: [0, -24] });
+      repere.on('dragend', function () { envoyerPosition(repere.getLatLng()); });
+    } else {
+      repere.setLatLng([lat, lon]);
+    }
+    if (!carte.getBounds().contains(repere.getLatLng())) { carte.panTo(repere.getLatLng()); }
+  }
+
+  carte.on('click', function (e) {
+    if (!placement) { return; }
+    placerRepere(e.latlng.lat, e.latlng.lng);
+    envoyerPosition(e.latlng);
+  });
 </script>
 </body>
 </html>
