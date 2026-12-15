@@ -6,6 +6,7 @@ import Models.Utilisateur;
 import Services.AlerteService;
 import Services.IncidentService;
 import Services.InterventionService;
+import Services.ParametresService;
 import Services.PersistanceService;
 import Services.RapportService;
 import Services.UtilisateurService;
@@ -48,6 +49,9 @@ public class NavigationView {
         this.utilisateurConnecte = utilisateurConnecte;
         this.persistanceService = new PersistanceService();
         this.zoneService = new ZoneService(persistanceService);
+        // Probabilité d'anomalie choisie dans les Paramètres
+        this.zoneService.getGenerateur().setProbabiliteAnomalie(
+                ParametresService.get().getParametres().getProbabiliteAnomalie() / 100.0);
         this.alerteService = new AlerteService();
         // Recharge les seuils et alertes sauvegardés (les alertes sont liées aux zones).
         this.alerteService.charger(persistanceService, zoneService.getZones());
@@ -149,7 +153,7 @@ public class NavigationView {
                 Button btnSeuils = creerBoutonMenu("Configuration des seuils", Theme.REGLAGES);
                 btnSeuils.setOnAction(e -> { activer(btnSeuils); ouvrirConfigSeuils(); });
 
-                menu.getChildren().addAll(btnUsers, btnZonesAdmin, btnSeuils);
+                menu.getChildren().addAll(btnUsers, btnZonesAdmin, btnSeuils, boutonTendance());
                 boutonParDefaut = btnUsers;
                 break;
 
@@ -160,7 +164,7 @@ public class NavigationView {
                 Button btnDeclarerIncident = creerBoutonMenu("Déclarer un incident", Theme.TRIANGLE);
                 btnDeclarerIncident.setOnAction(e -> { activer(btnDeclarerIncident); ouvrirIncidents(); });
 
-                menu.getChildren().addAll(btnZonesAgent, btnDeclarerIncident);
+                menu.getChildren().addAll(btnZonesAgent, boutonTendance(), btnDeclarerIncident);
                 boutonParDefaut = btnZonesAgent;
                 break;
 
@@ -177,7 +181,7 @@ public class NavigationView {
                 Button btnRapports = creerBoutonMenu("Historique & rapports", Theme.RAPPORT);
                 btnRapports.setOnAction(e -> { activer(btnRapports); ouvrirHistoriqueRapports(); });
 
-                menu.getChildren().addAll(btnAlertes, btnIncidents, btnInterventions, btnRapports);
+                menu.getChildren().addAll(btnAlertes, boutonTendance(), btnIncidents, btnInterventions, btnRapports);
                 boutonParDefaut = btnAlertes;
                 break;
 
@@ -202,7 +206,9 @@ public class NavigationView {
         roleUtilisateur.getStyleClass().add("utilisateur-role");
         VBox utilisateur = new VBox(1, nomUtilisateur, roleUtilisateur);
         utilisateur.setPadding(new Insets(8, 10, 0, 10));
-        menu.getChildren().addAll(espace, utilisateur);
+        Button btnParametres = creerBoutonMenu("Paramètres", Theme.ENGRENAGE);
+        btnParametres.setOnAction(e -> { activer(btnParametres); ouvrirParametres(); });
+        menu.getChildren().addAll(espace, btnParametres, utilisateur);
 
         activer(boutonParDefaut);
         return menu;
@@ -263,6 +269,22 @@ public class NavigationView {
     /** Sauvegarde toutes les données (utilisateurs, zones, mesures, seuils, alertes, incidents, interventions, rapports). */
     private void sauvegarder() {
         rapportService.sauvegarderToutesLesDonnees();
+    }
+
+    private Button boutonTendance() {
+        Button btn = creerBoutonMenu("Tendance et prévision", Theme.TENDANCE);
+        btn.setOnAction(e -> { activer(btn); ouvrirTendance(); });
+        return btn;
+    }
+
+    private void ouvrirTendance() {
+        TendanceView vue = new TendanceView(zoneService, alerteService);
+        setContenuCentral(vue.getVue());
+    }
+
+    private void ouvrirParametres() {
+        ParametresView vue = new ParametresView(utilisateurConnecte, this::sauvegarder, zoneService.getGenerateur());
+        setContenuCentral(vue.getVue());
     }
 
     private void ouvrirConfigSeuils() {
