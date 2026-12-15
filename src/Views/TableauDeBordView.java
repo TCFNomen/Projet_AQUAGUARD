@@ -32,7 +32,7 @@ public class TableauDeBordView {
         conteneur.setPadding(new Insets(20));
 
         Label titre = new Label("Tableau de bord AQUAGUARD");
-        titre.setStyle("-fx-font-size: 20px; -fx-font-weight: bold;");
+        titre.setStyle("-fx-font-size: 22px; -fx-font-weight: bold; -fx-text-fill: #0C2D3A;");
 
         String texteUser = (utilisateurConnecte != null)
                 ? "Connecté : " + utilisateurConnecte.toString()
@@ -44,7 +44,7 @@ public class TableauDeBordView {
         lblIncidents = new Label();
 
         HBox barreKpi = new HBox(25, lblZones, lblAlertes, lblIncidents);
-        barreKpi.setStyle("-fx-background-color: #e8f1f8; -fx-padding: 15;");
+        barreKpi.setStyle("-fx-background-color: #FFFFFF; -fx-background-radius: 10; -fx-border-color: #DCE3E2; -fx-border-radius: 10; -fx-padding: 15;");
 
         Button btnActualiser = new Button("Actualiser");
         btnActualiser.setOnAction(e -> rafraichir());

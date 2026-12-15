@@ -27,11 +27,11 @@ public class ConfigSeuilsView {
 
     public VBox getVue() {
         Label titre = new Label("Configuration des seuils d'alerte");
-        titre.setStyle("-fx-font-size: 20px; -fx-font-weight: bold; -fx-text-fill: #1E3A5F;");
+        titre.setStyle("-fx-font-size: 22px; -fx-font-weight: bold; -fx-text-fill: #0C2D3A;");
 
         Label note = new Label("Seuils fictifs et strictement pédagogiques : ils servent à la démonstration, "
                 + "pas à juger la qualité réelle d'une eau.");
-        note.setStyle("-fx-text-fill: #555555;");
+        note.setStyle("-fx-text-fill: #5B6B70;");
 
         listeVue = new ListView<Seuil>();
         listeVue.setPrefHeight(200);
@@ -62,14 +62,14 @@ public class ConfigSeuilsView {
         formulaire.setAlignment(Pos.CENTER_LEFT);
 
         Button btnAjouter = new Button("Ajouter un seuil");
-        btnAjouter.setStyle("-fx-background-color: #1E3A5F; -fx-text-fill: white; -fx-font-weight: bold;");
+        btnAjouter.setStyle("-fx-background-color: #10706A; -fx-text-fill: white; -fx-font-weight: bold;");
         btnAjouter.setOnAction(e -> ajouter());
 
         Button btnModifier = new Button("Modifier le seuil sélectionné");
         btnModifier.setOnAction(e -> modifier());
 
         Button btnSupprimer = new Button("Supprimer la sélection");
-        btnSupprimer.setStyle("-fx-background-color: #C0392B; -fx-text-fill: white;");
+        btnSupprimer.setStyle("-fx-background-color: #C8413A; -fx-text-fill: white;");
         btnSupprimer.setOnAction(e -> supprimer());
 
         HBox boutons = new HBox(12, btnAjouter, btnModifier, btnSupprimer);
@@ -158,12 +158,12 @@ public class ConfigSeuilsView {
     }
 
     private void afficherErreur(String message) {
-        messageStatut.setStyle("-fx-text-fill: red;");
+        messageStatut.setStyle("-fx-text-fill: #B3362F; -fx-font-weight: bold;");
         messageStatut.setText(message);
     }
 
     private void afficherSucces(String message) {
-        messageStatut.setStyle("-fx-text-fill: green;");
+        messageStatut.setStyle("-fx-text-fill: #0B5B56; -fx-font-weight: bold;");
         messageStatut.setText(message);
     }
 }
