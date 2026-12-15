@@ -58,7 +58,7 @@ public class ParametresView {
         page.setPadding(new Insets(20, 24, 28, 24));
         page.setMaxWidth(720);
 
-        ScrollPane defilement = new ScrollPane(page);
+        ScrollPane defilement = new ScrollPane(centrer(page));
         defilement.setFitToWidth(true);
         defilement.setStyle("-fx-background-color: transparent; -fx-background: -ag-fond;");
         return defilement;
@@ -315,5 +315,12 @@ public class ParametresView {
         l.getStyleClass().add("aide-reglage");
         l.setWrapText(true);
         return l;
+    }
+
+    /** Centre la colonne de contenu sur les grands écrans. */
+    private static javafx.scene.layout.StackPane centrer(javafx.scene.Node contenu) {
+        javafx.scene.layout.StackPane p = new javafx.scene.layout.StackPane(contenu);
+        javafx.scene.layout.StackPane.setAlignment(contenu, javafx.geometry.Pos.TOP_CENTER);
+        return p;
     }
 }

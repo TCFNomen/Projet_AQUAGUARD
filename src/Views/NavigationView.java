@@ -92,6 +92,11 @@ public class NavigationView {
         stage.setScene(scene);
         stage.setMinWidth(1000);
         stage.setMinHeight(640);
+        // Plein écran : fenêtre agrandie à l'ouverture, F11 pour le vrai plein écran (Échap pour en sortir)
+        stage.setMaximized(true);
+        stage.setFullScreenExitHint("Appuyez sur F11 ou Échap pour quitter le plein écran.");
+        scene.getAccelerators().put(new javafx.scene.input.KeyCodeCombination(javafx.scene.input.KeyCode.F11),
+                () -> stage.setFullScreen(!stage.isFullScreen()));
         // Sauvegarde de toutes les données à la fermeture de la fenêtre
         stage.setOnCloseRequest(e -> sauvegarder());
         stage.show();
