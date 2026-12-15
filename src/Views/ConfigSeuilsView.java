@@ -6,164 +6,219 @@ import Services.AlerteService;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.control.Button;
-import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
-import javafx.scene.control.ListView;
+import javafx.scene.control.ScrollPane;
 import javafx.scene.control.TextField;
+import javafx.scene.layout.ColumnConstraints;
+import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
+import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 
+/**
+ * Configuration des seuils d'alerte : une carte par paramètre.
+ * La jauge montre la plage normale (vert) et la marge d'avertissement (ambre, 10 % de la plage) ;
+ * elle suit la saisie du minimum et du maximum avant même l'enregistrement.
+ */
 public class ConfigSeuilsView {
+    private static final String[] UNITES = {"sans unité", "en °C", "en NTU", "en µS/cm"};
+
     private AlerteService alerteService;
-    private ListView<Seuil> listeVue;
-    private ComboBox<Parametre> comboParametre;
-    private TextField champMin;
-    private TextField champMax;
     private Label messageStatut;
+    private GridPane grille;
 
     public ConfigSeuilsView(AlerteService alerteService) {
         this.alerteService = alerteService;
     }
 
-    public VBox getVue() {
+    public Region getVue() {
         Label titre = new Label("Configuration des seuils d'alerte");
-        titre.setStyle("-fx-font-size: 22px; -fx-font-weight: bold; -fx-text-fill: -ag-encre;");
+        titre.getStyleClass().add("titre-ecran");
 
         Label note = new Label("Seuils fictifs et strictement pédagogiques : ils servent à la démonstration, "
                 + "pas à juger la qualité réelle d'une eau.");
-        note.setStyle("-fx-text-fill: -ag-texte-2;");
+        note.getStyleClass().add("sous-titre-ecran");
+        note.setWrapText(true);
 
-        listeVue = new ListView<Seuil>();
-        listeVue.setPrefHeight(200);
+        Label regle = new Label("Une valeur hors de la plage crée un avertissement si elle dépasse de moins de 10 % "
+                + "de la plage, une alerte au-delà.");
+        regle.getStyleClass().add("aide");
+        regle.setWrapText(true);
 
-        comboParametre = new ComboBox<Parametre>();
-        comboParametre.getItems().addAll(Parametre.values());
-        comboParametre.setValue(Parametre.PH);
+        grille = new GridPane();
+        grille.setHgap(16);
+        grille.setVgap(16);
+        ColumnConstraints c1 = new ColumnConstraints();
+        c1.setPercentWidth(50);
+        ColumnConstraints c2 = new ColumnConstraints();
+        c2.setPercentWidth(50);
+        grille.getColumnConstraints().addAll(c1, c2);
 
-        champMin = new TextField();
+        messageStatut = new Label("");
+        messageStatut.setWrapText(true);
+
+        VBox conteneur = new VBox(12, titre, note, regle, messageStatut, grille);
+        conteneur.setPadding(new Insets(20));
+        conteneur.setMaxWidth(1200);
+        construireCartes();
+
+        ScrollPane defilement = new ScrollPane(centrer(conteneur));
+        defilement.setFitToWidth(true);
+        defilement.setStyle("-fx-background-color: transparent; -fx-background: transparent;");
+        return defilement;
+    }
+
+    private void construireCartes() {
+        grille.getChildren().clear();
+        Parametre[] params = Parametre.values();
+        for (int i = 0; i < params.length; i++) {
+            grille.add(carte(params[i], i < UNITES.length ? UNITES[i] : ""), i % 2, i / 2);
+        }
+    }
+
+    /** La carte d'un paramètre : plage actuelle, jauge, champs min / max, boutons. */
+    private VBox carte(Parametre p, String unite) {
+        Seuil seuil = alerteService.trouverSeuil(p);
+        String nomCourt = p.getLibelle().replaceAll(" \\(.*\\)", "");
+
+        Label nom = new Label(nomCourt);
+        nom.getStyleClass().add("titre-carte");
+        Label lUnite = new Label(unite);
+        lUnite.getStyleClass().add("aide");
+        Label badge = new Label(seuil == null ? "Aucun seuil" : "Actif");
+        badge.getStyleClass().addAll("badge", seuil == null ? "badge-neutre" : "badge-ok");
+        Region espace = new Region();
+        HBox.setHgrow(espace, Priority.ALWAYS);
+        HBox entete = new HBox(8, new VBox(0, nom, lUnite), espace, badge);
+        entete.setAlignment(Pos.CENTER_LEFT);
+
+        Label plage = new Label(seuil == null ? "—" : Saisie.format(seuil.getValeurMin()) + "  –  " + Saisie.format(seuil.getValeurMax()));
+        plage.getStyleClass().add("grand-chiffre");
+        Label sousPlage = new Label(seuil == null ? "Pas d'alerte pour ce paramètre"
+                : "plage normale · valeurs possibles de " + Saisie.format(p.getBornePlausibleMin()) + " à " + Saisie.format(p.getBornePlausibleMax()));
+        sousPlage.getStyleClass().add("aide");
+
+        JaugePlage jauge = new JaugePlage();
+        jauge.setGraduations(true);
+        jauge.setPlage(p, seuil);
+
+        TextField champMin = new TextField(seuil == null ? "" : Saisie.format(seuil.getValeurMin()).replace(" ", ""));
         champMin.setPromptText("Valeur minimale");
-
-        champMax = new TextField();
+        TextField champMax = new TextField(seuil == null ? "" : Saisie.format(seuil.getValeurMax()).replace(" ", ""));
         champMax.setPromptText("Valeur maximale");
+        boolean negatif = p.getBornePlausibleMin() < 0;
+        Saisie.nombre(champMin, negatif);
+        Saisie.nombre(champMax, negatif);
+        Label erreur = new Label();
+        erreur.getStyleClass().add("message-erreur");
+        erreur.setWrapText(true);
+        erreur.setMinHeight(Region.USE_PREF_SIZE);
 
-        // Quand on clique sur un seuil de la liste, le formulaire se remplit avec ses valeurs
-        listeVue.getSelectionModel().selectedItemProperty().addListener((obs, ancien, courant) -> {
-            if (courant != null) {
-                comboParametre.setValue(courant.getParametre());
-                champMin.setText(String.valueOf(courant.getValeurMin()));
-                champMax.setText(String.valueOf(courant.getValeurMax()));
+        Button btnEnregistrer = new Button(seuil == null ? "Ajouter le seuil" : "Enregistrer");
+        btnEnregistrer.getStyleClass().add("bouton-principal");
+        Button btnRetirer = new Button("Supprimer");
+        btnRetirer.getStyleClass().add("bouton-danger");
+        btnRetirer.setDisable(seuil == null);   // rouge seulement si un seuil existe
+
+        // Vérification et aperçu pendant la frappe
+        Runnable apercu = () -> {
+            String m = verifier(p, champMin, champMax);
+            erreur.setText(m == null ? "" : m);
+            Double mi = Saisie.lire(champMin), ma = Saisie.lire(champMax);
+            if (m == null && mi != null && ma != null) {
+                jauge.setPlage(p, mi, ma);
+            }
+            btnEnregistrer.setDisable(m != null || mi == null || ma == null);
+        };
+        champMin.textProperty().addListener((o, a, n) -> apercu.run());
+        champMax.textProperty().addListener((o, a, n) -> apercu.run());
+        apercu.run();
+
+        btnEnregistrer.setOnAction(e -> enregistrer(p, champMin, champMax));
+        champMax.setOnAction(e -> enregistrer(p, champMin, champMax));
+        btnRetirer.setOnAction(e -> {
+            Seuil s = alerteService.trouverSeuil(p);
+            if (s != null) {
+                alerteService.supprimerSeuil(s);
+                construireCartes();
+                Saisie.message(messageStatut, "Seuil « " + nomCourt + " » supprimé : plus d'alerte sur ce paramètre.", true);
             }
         });
 
-        HBox formulaire = new HBox(10,
-                new Label("Paramètre :"), comboParametre,
-                new Label("Min :"), champMin,
-                new Label("Max :"), champMax);
-        formulaire.setAlignment(Pos.CENTER_LEFT);
+        GridPane champs = new GridPane();
+        champs.setHgap(10);
+        champs.setVgap(3);
+        ColumnConstraints a = new ColumnConstraints();
+        a.setPercentWidth(50);
+        ColumnConstraints b = new ColumnConstraints();
+        b.setPercentWidth(50);
+        champs.getColumnConstraints().addAll(a, b);
+        Label lMin = new Label("Minimum");
+        lMin.getStyleClass().add("libelle-champ");
+        Label lMax = new Label("Maximum");
+        lMax.getStyleClass().add("libelle-champ");
+        champs.addRow(0, lMin, lMax);
+        champs.addRow(1, champMin, champMax);
 
-        Button btnAjouter = new Button("Ajouter un seuil");
-        btnAjouter.setStyle("-fx-background-color: -ag-bouton-principal; -fx-text-fill: white; -fx-font-weight: bold;");
-        btnAjouter.setOnAction(e -> ajouter());
+        Region e2 = new Region();
+        HBox.setHgrow(e2, Priority.ALWAYS);
+        HBox boutons = new HBox(8, e2, btnRetirer, btnEnregistrer);
+        boutons.setAlignment(Pos.CENTER_RIGHT);
 
-        Button btnModifier = new Button("Modifier le seuil sélectionné");
-        btnModifier.setOnAction(e -> modifier());
-
-        Button btnSupprimer = new Button("Supprimer la sélection");
-        btnSupprimer.setStyle("-fx-background-color: #C8413A; -fx-text-fill: white;");
-        btnSupprimer.setOnAction(e -> supprimer());
-
-        HBox boutons = new HBox(12, btnAjouter, btnModifier, btnSupprimer);
-
-        messageStatut = new Label("");
-
-        VBox conteneur = new VBox(15, titre, note, listeVue, formulaire, boutons, messageStatut);
-        conteneur.setPadding(new Insets(20));
-
-        rafraichirListe();
-        return conteneur;
+        VBox carte = new VBox(10, entete, new VBox(0, plage, sousPlage), jauge, champs, erreur, boutons);
+        carte.getStyleClass().add(Effets.CARTE);
+        return carte;
     }
 
-    private void ajouter() {
-        if (!champsRemplis()) {
-            afficherErreur("Veuillez remplir le minimum et le maximum.");
+    /** Message d'erreur des champs min / max, ou null s'ils sont corrects (ou vides). */
+    private static String verifier(Parametre p, TextField champMin, TextField champMax) {
+        String nom = p.getLibelle();
+        String m1 = Saisie.verifierNombre(champMin, "Minimum", p.getBornePlausibleMin(), p.getBornePlausibleMax(), false);
+        String m2 = Saisie.verifierNombre(champMax, "Maximum", p.getBornePlausibleMin(), p.getBornePlausibleMax(), false);
+        if (m1 != null) {
+            return m1;
+        }
+        if (m2 != null) {
+            return m2;
+        }
+        Double mi = Saisie.lire(champMin), ma = Saisie.lire(champMax);
+        if (mi != null && ma != null && mi >= ma) {
+            Saisie.erreur(champMax, "Le maximum doit être supérieur au minimum.");
+            return "Le maximum doit être supérieur au minimum (" + nom + ").";
+        }
+        return null;
+    }
+
+    private void enregistrer(Parametre p, TextField champMin, TextField champMax) {
+        String m = verifier(p, champMin, champMax);
+        if (m == null && (Saisie.lire(champMin) == null || Saisie.lire(champMax) == null)) {
+            m = "Remplissez le minimum et le maximum.";
+        }
+        if (m != null) {
+            Saisie.message(messageStatut, m, false);
             return;
         }
+        double min = Saisie.lire(champMin), max = Saisie.lire(champMax);
         try {
-            double min = lireNombre(champMin);
-            double max = lireNombre(champMax);
-            alerteService.ajouterSeuil(comboParametre.getValue(), min, max);
-            rafraichirListe();
-            viderFormulaire();
-            afficherSucces("Seuil ajouté avec succès.");
-        } catch (NumberFormatException e) {
-            afficherErreur("Veuillez saisir des nombres valides (exemple : 6.5).");
+            Seuil s = alerteService.trouverSeuil(p);
+            if (s == null) {
+                alerteService.ajouterSeuil(p, min, max);
+                Saisie.message(messageStatut, "Seuil ajouté : " + p.getLibelle() + " entre " + Saisie.format(min) + " et " + Saisie.format(max) + ".", true);
+            } else {
+                alerteService.modifierSeuil(s, min, max);
+                Saisie.message(messageStatut, "Seuil modifié : " + p.getLibelle() + " entre " + Saisie.format(min) + " et " + Saisie.format(max) + ".", true);
+            }
+            construireCartes();
         } catch (IllegalArgumentException e) {
-            afficherErreur(e.getMessage());
+            Saisie.message(messageStatut, e.getMessage(), false);
         }
     }
 
-    private void modifier() {
-        Seuil selection = listeVue.getSelectionModel().getSelectedItem();
-        if (selection == null) {
-            afficherErreur("Veuillez sélectionner un seuil à modifier.");
-            return;
-        }
-        if (!champsRemplis()) {
-            afficherErreur("Veuillez remplir le minimum et le maximum.");
-            return;
-        }
-        try {
-            double min = lireNombre(champMin);
-            double max = lireNombre(champMax);
-            alerteService.modifierSeuil(selection, min, max);
-            rafraichirListe();
-            afficherSucces("Seuil modifié avec succès.");
-        } catch (NumberFormatException e) {
-            afficherErreur("Veuillez saisir des nombres valides (exemple : 6.5).");
-        } catch (IllegalArgumentException e) {
-            afficherErreur(e.getMessage());
-        }
-    }
-
-    private void supprimer() {
-        Seuil selection = listeVue.getSelectionModel().getSelectedItem();
-        if (selection == null) {
-            afficherErreur("Veuillez sélectionner un seuil à supprimer.");
-            return;
-        }
-        alerteService.supprimerSeuil(selection);
-        rafraichirListe();
-        viderFormulaire();
-        afficherSucces("Seuil supprimé.");
-    }
-
-    private boolean champsRemplis() {
-        return !champMin.getText().trim().isEmpty() && !champMax.getText().trim().isEmpty();
-    }
-
-    // Transforme le texte tapé en nombre (accepte aussi la virgule : 6,5)
-    private double lireNombre(TextField champ) {
-        String texte = champ.getText().trim().replace(',', '.');
-        return Double.parseDouble(texte);
-    }
-
-    private void rafraichirListe() {
-        listeVue.getItems().setAll(alerteService.getSeuils());
-    }
-
-    private void viderFormulaire() {
-        champMin.clear();
-        champMax.clear();
-        listeVue.getSelectionModel().clearSelection();
-    }
-
-    private void afficherErreur(String message) {
-        messageStatut.setStyle("-fx-text-fill: -ag-corail-texte; -fx-font-weight: bold;");
-        messageStatut.setText(message);
-    }
-
-    private void afficherSucces(String message) {
-        messageStatut.setStyle("-fx-text-fill: -ag-ok-texte; -fx-font-weight: bold;");
-        messageStatut.setText(message);
+    /** Centre la colonne de contenu sur les grands écrans. */
+    private static javafx.scene.layout.StackPane centrer(javafx.scene.Node contenu) {
+        javafx.scene.layout.StackPane p = new javafx.scene.layout.StackPane(contenu);
+        javafx.scene.layout.StackPane.setAlignment(contenu, javafx.geometry.Pos.TOP_CENTER);
+        return p;
     }
 }
