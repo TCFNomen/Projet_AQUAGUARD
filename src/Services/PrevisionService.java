@@ -51,6 +51,8 @@ public class PrevisionService {
         double a = my - b * mx;
         double r2 = syy == 0 ? 1 : (sxy * sxy) / (sxx * syy);
         double derniere = y[taille - 1];
+        double ecart = ecartMoyen(mesures.subList(debut, mesures.size()));
+        java.time.LocalDateTime dateDerniere = date(mesures.get(mesures.size() - 1));
 
         boolean horsSeuil = seuil != null && seuil.estDepasse(derniere);
         Double cible = null;
@@ -64,14 +66,45 @@ public class PrevisionService {
             if (cible != null) {
                 double x = (cible - a) / b;                       // indice où la droite croise le seuil
                 double mesuresRestantes = x - (taille - 1);
-                int m = (int) Math.round(mesuresRestantes * MINUTES_ENTRE_MESURES);
-                if (mesuresRestantes > 0 && m <= HORIZON_MINUTES) {
-                    minutes = Math.max(1, m);
+                long m = Math.round(mesuresRestantes * ecart);
+                // horizon : 6 h pour un capteur toutes les 5 minutes, 12 mesures pour des analyses espacées
+                if (mesuresRestantes > 0 && m <= Math.max(HORIZON_MINUTES, 12 * ecart) && m < Integer.MAX_VALUE) {
+                    minutes = (int) Math.max(1, m);
                 } else {
                     cible = null;
                 }
             }
         }
-        return new Prevision(parametre, a, b, r2, derniere, cible, minutes, horsSeuil, taille);
+        return new Prevision(parametre, a, b, r2, derniere, cible, minutes, horsSeuil, taille, ecart, dateDerniere);
+    }
+
+    /**
+     * Écart typique (médiane, en minutes) entre deux mesures consécutives, lu dans leurs dates :
+     * 5 minutes pour le capteur simulé, environ un mois pour des analyses de laboratoire.
+     */
+    static double ecartMoyen(List<MesureEau> mesures) {
+        List<Long> ecarts = new java.util.ArrayList<Long>();
+        for (int i = 1; i < mesures.size(); i++) {
+            java.time.LocalDateTime a = date(mesures.get(i - 1)), b = date(mesures.get(i));
+            if (a != null && b != null) {
+                long e = java.time.temporal.ChronoUnit.MINUTES.between(a, b);
+                if (e > 0) {
+                    ecarts.add(e);
+                }
+            }
+        }
+        if (ecarts.isEmpty()) {
+            return MINUTES_ENTRE_MESURES;
+        }
+        java.util.Collections.sort(ecarts);
+        return ecarts.get(ecarts.size() / 2);
+    }
+
+    private static java.time.LocalDateTime date(MesureEau m) {
+        try {
+            return java.time.LocalDateTime.parse(m.getDate(), MesureEau.FORMAT_DATE);
+        } catch (RuntimeException e) {
+            return null;
+        }
     }
 }

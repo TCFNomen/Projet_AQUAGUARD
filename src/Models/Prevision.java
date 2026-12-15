@@ -19,6 +19,17 @@ public class Prevision {
     private final Integer minutesAvantFranchissement;
     private final boolean dejaHorsSeuil;
     private final int nombreMesures;
+    private double minutesParMesure = 5;                 // écart moyen entre deux mesures
+    private java.time.LocalDateTime dateDerniere;        // date de la dernière mesure (null : inconnue)
+
+    /** Prévision sur des mesures espacées de minutesParMesure minutes, la dernière datée dateDerniere. */
+    public Prevision(Parametre parametre, double ordonnee, double pente, double r2, double derniereValeur,
+                     Double seuilFranchi, Integer minutesAvantFranchissement, boolean dejaHorsSeuil, int nombreMesures,
+                     double minutesParMesure, java.time.LocalDateTime dateDerniere) {
+        this(parametre, ordonnee, pente, r2, derniereValeur, seuilFranchi, minutesAvantFranchissement, dejaHorsSeuil, nombreMesures);
+        this.minutesParMesure = minutesParMesure;
+        this.dateDerniere = dateDerniere;
+    }
 
     public Prevision(Parametre parametre, double ordonnee, double pente, double r2, double derniereValeur,
                      Double seuilFranchi, Integer minutesAvantFranchissement, boolean dejaHorsSeuil, int nombreMesures) {
@@ -42,6 +53,13 @@ public class Prevision {
     public Integer getMinutesAvantFranchissement() { return minutesAvantFranchissement; }
     public boolean isDejaHorsSeuil() { return dejaHorsSeuil; }
     public int getNombreMesures() { return nombreMesures; }
+    public double getMinutesParMesure() { return minutesParMesure; }
+    public java.time.LocalDateTime getDateDerniere() { return dateDerniere; }
+
+    /** Vrai si la dernière mesure date de plus d'un jour : la prévision part de cette date, pas de maintenant. */
+    public boolean isAncienne() {
+        return dateDerniere != null && dateDerniere.isBefore(java.time.LocalDateTime.now().minusDays(1));
+    }
 
     /** Valeur prévue par la droite pour la mesure d'indice x (0 = la plus ancienne utilisée). */
     public double valeurPrevue(double x) {
@@ -60,6 +78,7 @@ public class Prevision {
         if (minutesAvantFranchissement == null) {
             return Niveau.NORMAL;
         }
-        return minutesAvantFranchissement <= 30 ? Niveau.ALERTE : Niveau.AVERTISSEMENT;
+        // alerte si le seuil est franchi dans les 6 prochaines mesures (30 minutes pour un capteur à 5 minutes)
+        return minutesAvantFranchissement <= 6 * minutesParMesure ? Niveau.ALERTE : Niveau.AVERTISSEMENT;
     }
 }

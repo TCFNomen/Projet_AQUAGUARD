@@ -71,7 +71,10 @@ public class GraphiquePrevision extends Pane {
             max = Math.max(max, fin);
         }
         double marge = Math.max((max - min) * 0.12, 0.5);
-        final double yMin = min - marge, yMax = max + marge;
+        // l'axe ne descend pas sous la plus petite valeur possible (pas de conductivité négative)
+        Models.Parametre param = seuil != null ? seuil.getParametre() : (prevision != null ? prevision.getParametre() : null);
+        double plancher = param == null ? -Double.MAX_VALUE : param.getBornePlausibleMin();
+        final double yMin = Math.max(min - marge, Math.min(min, plancher)), yMax = max + marge;
         java.util.function.DoubleUnaryOperator Y = v -> bas - (v - yMin) / (yMax - yMin) * (bas - haut);
         java.util.function.IntToDoubleFunction X = i -> gauche + i * pasX;
 
@@ -103,10 +106,12 @@ public class GraphiquePrevision extends Pane {
         Line maintenant = new Line(xMaintenant, haut - 6, xMaintenant, bas);
         maintenant.getStyleClass().add("g-maintenant");
         getChildren().add(maintenant);
-        getChildren().add(texteCentre("maintenant", xMaintenant, h - 10));
-        Text debut = new Text(gauche, h - 10, "il y a " + duree((passe - 1) * 5));
+        double ecart = prevision == null ? 5 : prevision.getMinutesParMesure();
+        boolean ancienne = prevision != null && prevision.isAncienne();
+        getChildren().add(texteCentre(ancienne ? "dernière mesure" : "maintenant", xMaintenant, h - 10));
+        Text debut = new Text(gauche, h - 10, (ancienne ? "" : "il y a ") + duree((long) ((passe - 1) * ecart)) + (ancienne ? " avant" : ""));
         debut.getStyleClass().add("graduation");
-        Text fin = new Text(0, h - 10, "dans 1 h");
+        Text fin = new Text(0, h - 10, (ancienne ? "" : "dans ") + duree((long) (FUTUR * ecart)) + (ancienne ? " après" : ""));
         fin.getStyleClass().add("graduation");
         fin.setX(droite - fin.getLayoutBounds().getWidth());
         getChildren().addAll(debut, fin);
@@ -140,14 +145,17 @@ public class GraphiquePrevision extends Pane {
 
         // Franchissement prévu
         if (prevision != null && prevision.getSeuilFranchi() != null) {
-            double mesuresRestantes = prevision.getMinutesAvantFranchissement() / 5.0;
+            double mesuresRestantes = prevision.getMinutesAvantFranchissement() / prevision.getMinutesParMesure();
             double xc = X.applyAsDouble(passe - 1) + mesuresRestantes * pasX;
             if (xc <= droite + 1) {
                 double yc = Y.applyAsDouble(prevision.getSeuilFranchi());
                 Circle rond = new Circle(xc, yc, 8);
                 rond.getStyleClass().addAll("g-croisement", "g-prevision-" + niveau);
-                java.time.LocalTime heure = java.time.LocalTime.now().plusMinutes(prevision.getMinutesAvantFranchissement());
-                Text t = new Text("seuil franchi vers " + heure.getHour() + " h " + String.format("%02d", heure.getMinute()));
+                java.time.LocalDateTime depart = prevision.isAncienne() ? prevision.getDateDerniere() : java.time.LocalDateTime.now();
+                java.time.LocalDateTime quand = depart.plusMinutes(prevision.getMinutesAvantFranchissement());
+                Text t = new Text(prevision.getMinutesAvantFranchissement() < 24 * 60 && !prevision.isAncienne()
+                        ? "seuil franchi vers " + quand.getHour() + " h " + String.format("%02d", quand.getMinute())
+                        : "seuil franchi vers le " + quand.format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy")));
                 t.getStyleClass().addAll("g-texte-croisement", "prevision-" + niveau);
                 double largeur = t.getLayoutBounds().getWidth();
                 t.setX(Math.max(gauche, Math.min(xc - largeur / 2, droite - largeur)));
@@ -169,11 +177,23 @@ public class GraphiquePrevision extends Pane {
         return String.format(Locale.FRENCH, "%." + decimales + "f", v);
     }
 
-    static String duree(int minutes) {
+    /** Durée lisible : « 25 min », « 1 h 30 », « 3 jours », « 2 mois », « 3 ans ». */
+    static String duree(long minutes) {
         if (minutes < 60) {
             return minutes + " min";
         }
-        int m = minutes % 60;
-        return (minutes / 60) + " h" + (m == 0 ? "" : " " + String.format("%02d", m));
+        if (minutes < 48 * 60) {
+            long m = minutes % 60;
+            return (minutes / 60) + " h" + (m == 0 ? "" : " " + String.format("%02d", m));
+        }
+        long jours = Math.round(minutes / 1440.0);
+        if (jours < 60) {
+            return jours + " jours";
+        }
+        long mois = Math.round(jours / 30.44);
+        if (mois < 24) {
+            return mois + " mois";
+        }
+        return Math.round(jours / 365.25) + " ans";
     }
 }

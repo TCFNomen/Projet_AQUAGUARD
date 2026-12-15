@@ -268,18 +268,27 @@ public class TendanceView {
         } else if (p.getSeuilFranchi() != null) {
             int min = p.getMinutesAvantFranchissement();
             String quand = min < 60 ? "environ " + Math.max(5, Math.round(min / 5.0f) * 5) + " minutes" : "environ " + GraphiquePrevision.duree(min);
-            lblPrevision.setText(min <= 60
-                    ? "À ce rythme, " + le + " dépassera " + nombre(p.getSeuilFranchi(), dec) + u + " dans " + quand + "."
-                    : "Dépassement possible de " + nombre(p.getSeuilFranchi(), dec) + u + " dans " + quand + ", à surveiller.");
+            if (p.isAncienne()) {
+                // analyses espacées : la prévision part de la dernière analyse, pas de maintenant
+                lblPrevision.setText("À ce rythme, " + le + " dépasserait " + nombre(p.getSeuilFranchi(), dec) + u + " " + quand
+                        + " après la dernière analyse (" + p.getDateDerniere().format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy")) + ").");
+            } else {
+                lblPrevision.setText(min <= 60
+                        ? "À ce rythme, " + le + " dépassera " + nombre(p.getSeuilFranchi(), dec) + u + " dans " + quand + "."
+                        : "Dépassement possible de " + nombre(p.getSeuilFranchi(), dec) + u + " dans " + quand + ", à surveiller.");
+            }
         } else {
-            lblPrevision.setText("Aucun dépassement prévu dans les prochaines heures : " + le + " reste dans la plage normale.");
+            lblPrevision.setText("Aucun dépassement prévu dans les " + (p.getMinutesParMesure() > 60 ? "prochaines analyses" : "prochaines heures")
+                    + " : " + le + " reste dans la plage normale.");
         }
         lblPrecision.setText("Prévision calculée sur les " + p.getNombreMesures() + " dernières mesures. Elle suppose que la tendance "
                 + "continue : à vérifier sur le terrain.");
         appliquerNiveau(p.getNiveau() == Prevision.Niveau.ALERTE ? "alerte" : (p.getNiveau() == Prevision.Niveau.AVERTISSEMENT ? "avert" : "normal"));
         lblDerniere.setText(nombre(p.getDerniereValeur(), dec) + u);
-        double parHeure = p.getPente() * (60.0 / PrevisionService.MINUTES_ENTRE_MESURES);
-        lblTendance.setText((parHeure >= 0 ? "+" : "−") + nombre(Math.abs(parHeure), dec + 1) + u + " par heure");
+        // pente par mesure convertie en pente par heure (capteur) ou par mois (analyses mensuelles)
+        boolean espace = p.getMinutesParMesure() >= 24 * 60;
+        double parPeriode = p.getPente() * ((espace ? 30.44 * 1440 : 60.0) / p.getMinutesParMesure());
+        lblTendance.setText((parPeriode >= 0 ? "+" : "−") + nombre(Math.abs(parPeriode), dec + 1) + u + (espace ? " par mois" : " par heure"));
         lblFiabilite.setText(p.fiabiliteTexte() + " (r² = " + nombre(p.getR2(), 2) + ")");
     }
 
