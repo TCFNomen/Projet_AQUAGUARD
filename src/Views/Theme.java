@@ -60,6 +60,7 @@ public final class Theme {
         if (sombre != null && estSombre()) {
             scene.getStylesheets().add(sombre.toExternalForm());
         }
+        Effets.installer(scene);
         if (scene.getRoot() != null) {
             String style = scene.getRoot().getStyle() == null ? "" : scene.getRoot().getStyle().replaceAll("-fx-font-size: *[0-9]+px;", "");
             scene.getRoot().setStyle(style + "-fx-font-size: " + ParametresService.get().getParametres().getTailleTexte().getPixels() + "px;");
