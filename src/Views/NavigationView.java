@@ -288,7 +288,8 @@ public class NavigationView {
     }
 
     private void ouvrirParametres() {
-        ParametresView vue = new ParametresView(utilisateurConnecte, this::sauvegarder, zoneService.getGenerateur());
+        ParametresView vue = new ParametresView(utilisateurConnecte, this::sauvegarder, zoneService.getGenerateur(),
+                () -> new NavigationView(stage, utilisateurService, utilisateurConnecte).afficher());
         setContenuCentral(vue.getVue());
     }
 

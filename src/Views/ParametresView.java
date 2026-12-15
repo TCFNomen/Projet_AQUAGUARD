@@ -36,10 +36,18 @@ public class ParametresView {
     private final Parametres p = service.getParametres();
     private Label statut;
 
+    private Runnable recharger;
+
     public ParametresView(Utilisateur utilisateur, Runnable sauvegarderDonnees, GenerateurMesures generateur) {
         this.utilisateur = utilisateur;
         this.sauvegarderDonnees = sauvegarderDonnees;
         this.generateur = generateur;
+    }
+
+    /** recharger : relit toutes les données (après le chargement des exemples de démonstration). */
+    public ParametresView(Utilisateur utilisateur, Runnable sauvegarderDonnees, GenerateurMesures generateur, Runnable recharger) {
+        this(utilisateur, sauvegarderDonnees, generateur);
+        this.recharger = recharger;
     }
 
     public Node getVue() {
@@ -52,7 +60,7 @@ public class ParametresView {
                 section("Apparence"), groupe(ligneTheme(), ligneTaille()),
                 section("Démarrage et animations"), groupe(ligneIntro(), ligneAnimations()),
                 section("Mesures et prévision"), groupe(ligneProbabilite(), lignePrevision(), ligneDirect()),
-                section("Données"), groupe(ligneDonnees()),
+                section("Données"), estAdmin() ? groupe(ligneDonnees(), ligneDemo()) : groupe(ligneDonnees()),
                 section("Compte"), groupe(ligneCompte(), ligneMotDePasse()),
                 section("À propos"), groupe(ligneAPropos()));
         page.setPadding(new Insets(20, 24, 28, 24));
@@ -229,6 +237,33 @@ public class ParametresView {
         });
         HBox boutons = new HBox(8, ouvrir, sauver);
         return ligne("Dossier des données", service.getDossierDonnees().getPath(), boutons);
+    }
+
+    private boolean estAdmin() {
+        return utilisateur != null && "Administrateur".equals(utilisateur.getRole()) && recharger != null;
+    }
+
+    /** Administrateur : remplace les données par le jeu de démonstration (10 jours, 6 zones). */
+    private HBox ligneDemo() {
+        Button charger = new Button("Charger les exemples");
+        charger.setOnAction(e -> {
+            javafx.scene.control.Alert confirmation = new javafx.scene.control.Alert(
+                    javafx.scene.control.Alert.AlertType.CONFIRMATION,
+                    "Les zones, mesures, seuils, alertes, incidents et interventions seront remplacés par le jeu de "
+                            + "démonstration (10 jours de mesures simulées, 6 zones). Les comptes et les rapports sont conservés.",
+                    javafx.scene.control.ButtonType.YES, javafx.scene.control.ButtonType.NO);
+            confirmation.setTitle("Données de démonstration");
+            confirmation.setHeaderText("Remplacer les données actuelles ?");
+            Theme.appliquer(confirmation);
+            if (confirmation.showAndWait().orElse(javafx.scene.control.ButtonType.NO) == javafx.scene.control.ButtonType.YES) {
+                String resume = Services.DonneesDemo.generer(new Services.PersistanceService());
+                statut.setText("Exemples chargés : " + resume + ".");
+                recharger.run();   // l'application relit les fichiers
+            }
+        });
+        return ligne("Données de démonstration",
+                "10 jours de mesures simulées sur 6 zones, avec alertes, incidents et interventions : idéal pour la soutenance.",
+                charger);
     }
 
     // ---------- Compte ----------
