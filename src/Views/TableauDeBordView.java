@@ -302,30 +302,49 @@ public class TableauDeBordView {
         return res;
     }
 
-    /** Barres des alertes des 7 derniers jours (alerte en corail, avertissement en ambre). */
+    /**
+     * Barres des alertes (alerte en corail, avertissement en ambre) : les 7 derniers jours,
+     * ou les 12 derniers mois quand les données sont des analyses espacées (aucune alerte récente).
+     */
     private VBox carteActivite(List<Alerte> toutes) {
-        Label t = new Label("Alertes des 7 derniers jours");
-        t.getStyleClass().add("titre-carte");
-        int[] graves = new int[7], legeres = new int[7];
         LocalDate aujourdhui = LocalDate.now();
+        boolean recentes = false;
+        LocalDate derniere = null;
+        for (Alerte a : toutes) {
+            LocalDate j = date(a.getDate()).toLocalDate();
+            if (!j.isBefore(aujourdhui.minusDays(6))) {
+                recentes = true;
+            }
+            if (derniere == null || j.isAfter(derniere)) {
+                derniere = j;
+            }
+        }
+        boolean parMois = !recentes && derniere != null;
+        LocalDate fin = parMois ? derniere.withDayOfMonth(1) : aujourdhui;
+        int n = parMois ? 12 : 7;
+        Label t = new Label(parMois ? "Alertes des 12 derniers mois de données" : "Alertes des 7 derniers jours");
+        t.getStyleClass().add("titre-carte");
+        int[] graves = new int[n], legeres = new int[n];
         int max = 1;
         for (Alerte a : toutes) {
             LocalDate j = date(a.getDate()).toLocalDate();
-            int i = (int) java.time.temporal.ChronoUnit.DAYS.between(j, aujourdhui);
-            if (i >= 0 && i < 7) {
+            long i = parMois ? java.time.temporal.ChronoUnit.MONTHS.between(j.withDayOfMonth(1), fin)
+                    : java.time.temporal.ChronoUnit.DAYS.between(j, fin);
+            if (i >= 0 && i < n) {
+                int k = n - 1 - (int) i;
                 if (a.getNiveau() == NiveauAlerte.ALERTE) {
-                    graves[6 - i]++;
+                    graves[k]++;
                 } else {
-                    legeres[6 - i]++;
+                    legeres[k]++;
                 }
-                max = Math.max(max, graves[6 - i] + legeres[6 - i]);
+                max = Math.max(max, graves[k] + legeres[k]);
             }
         }
-        HBox barres = new HBox(8);
+        HBox barres = new HBox(parMois ? 4 : 8);
         barres.setAlignment(Pos.BOTTOM_CENTER);
         barres.setPrefHeight(130);
         int total = 0;
-        for (int i = 0; i < 7; i++) {
+        for (int i = 0; i < n; i++) {
             total += graves[i] + legeres[i];
             Region rg = new Region();
             rg.setStyle("-fx-background-color: -ag-corail; -fx-background-radius: 3 3 0 0;");
@@ -344,12 +363,19 @@ public class TableauDeBordView {
             pile.setMaxWidth(26);
             pile.setPrefWidth(26);
             int nb = graves[i] + legeres[i];
-            Label n = new Label(nb == 0 ? "" : String.valueOf(nb));
-            n.getStyleClass().add("aide");
-            LocalDate jour = aujourdhui.minusDays(6 - i);
-            Label j = new Label(i == 6 ? "auj." : jour.getDayOfWeek().getDisplayName(TextStyle.SHORT, Locale.FRENCH));
+            Label nbl = new Label(nb == 0 ? "" : String.valueOf(nb));
+            nbl.getStyleClass().add("aide");
+            String etiquette;
+            if (parMois) {
+                LocalDate mois = fin.minusMonths(n - 1 - i);
+                etiquette = mois.getMonth().getDisplayName(TextStyle.SHORT, Locale.FRENCH);
+            } else {
+                LocalDate jour = fin.minusDays(n - 1 - i);
+                etiquette = i == n - 1 ? "auj." : jour.getDayOfWeek().getDisplayName(TextStyle.SHORT, Locale.FRENCH);
+            }
+            Label j = new Label(etiquette);
             j.getStyleClass().add("aide");
-            VBox colonne = new VBox(3, n, pile, j);
+            VBox colonne = new VBox(3, nbl, pile, j);
             colonne.setAlignment(Pos.BOTTOM_CENTER);
             HBox.setHgrow(colonne, Priority.ALWAYS);
             colonne.setMaxWidth(Double.MAX_VALUE);
@@ -361,7 +387,7 @@ public class TableauDeBordView {
         txtA.getStyleClass().add("aide");
         Label carreB = new Label("■");
         carreB.setStyle("-fx-text-fill: -ag-ambre-trait;");
-        Label txtB = new Label("avertissement   ·   " + total + " sur 7 jours");
+        Label txtB = new Label("avertissement   ·   " + total + (parMois ? " sur 12 mois" : " sur 7 jours"));
         txtB.getStyleClass().add("aide");
         HBox legende = new HBox(4, carreA, txtA, new Label("  "), carreB, txtB);
         legende.setAlignment(Pos.CENTER_LEFT);
