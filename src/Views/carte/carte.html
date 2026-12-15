@@ -17,12 +17,9 @@
   .marqueur.avert  { background: #A86A12; }
   .marqueur.ok     { background: #10706A; }
   .marqueur.choisi { box-shadow: 0 0 0 3px #FFFFFF, 0 0 0 6px #0C2D3A, 0 2px 8px rgba(0, 0, 0, 0.5); }
-  /* Halo qui pulse autour des zones en alerte */
-  .marqueur.alerte:after { content: ""; position: absolute; left: -8px; top: -8px; width: 40px; height: 40px;
-              border-radius: 20px; border: 2px solid #E5675F; box-sizing: border-box; pointer-events: none;
-              -webkit-animation: pulse 1.6s ease-out infinite; animation: pulse 1.6s ease-out infinite; }
-  @-webkit-keyframes pulse { 0% { -webkit-transform: scale(0.6); opacity: 0.9; } 100% { -webkit-transform: scale(1.5); opacity: 0; } }
-  @keyframes pulse { 0% { transform: scale(0.6); opacity: 0.9; } 100% { transform: scale(1.5); opacity: 0; } }
+  /* Halo fixe autour des zones en alerte (une animation sans fin ferait ramer la carte dans JavaFX) */
+  .marqueur.alerte { box-shadow: 0 0 0 5px rgba(229, 103, 95, 0.35), 0 2px 6px rgba(0, 0, 0, 0.45); }
+  .marqueur.alerte.choisi { box-shadow: 0 0 0 3px #FFFFFF, 0 0 0 6px #0C2D3A, 0 0 0 11px rgba(229, 103, 95, 0.35); }
 
   .repere { width: 22px; height: 22px; border-radius: 11px 11px 11px 0; background: #0C2D3A; border: 3px solid #FFFFFF;
             box-sizing: border-box; -webkit-transform: rotate(-45deg); transform: rotate(-45deg);
@@ -51,10 +48,7 @@
                 -webkit-transform: translateX(-50%); background: #FBE9E7; color: #7B241C;
                 padding: 8px 14px; border-radius: 8px; font-size: 13px; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3); }
 
-  /* Mode sombre : fond de carte assombri, fiches et légende sombres */
-  body.sombre { background: #1C1C1E; }
-  .sombre .leaflet-tile-pane { -webkit-filter: invert(1) hue-rotate(180deg) brightness(0.9) contrast(0.9) saturate(0.6);
-                               filter: invert(1) hue-rotate(180deg) brightness(0.9) contrast(0.9) saturate(0.6); }
+  /* Mode sombre : fond de carte sombre natif (pas de filtre CSS, trop lent dans JavaFX), fiches et légende sombres */
   .sombre .leaflet-container { background: #1C1C1E; }
   .sombre .leaflet-popup-content-wrapper, .sombre .leaflet-popup-tip { background: #26292B; }
   .sombre .fiche, .sombre .fiche .ligne b, .sombre .fiche .coord { color: #F2F4F5; }
@@ -74,16 +68,32 @@
 <script src="leaflet.js"></script>
 <script>
   // Carte OpenStreetMap centrée sur le golfe de Gabès : zoom à la molette ou avec + / -, déplacement à la souris.
-  var carte = L.map('carte', { zoomControl: true }).setView([33.89, 10.09], 12);
-  var tuiles = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-    maxZoom: 19,
-    attribution: '&copy; contributeurs <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
-  }).addTo(carte);
+  // Options allégées pour le navigateur de JavaFX : pas de fondu des tuiles, tuiles rechargées après le zoom.
+  var carte = L.map('carte', { zoomControl: true, fadeAnimation: false }).setView([33.89, 10.09], 12);
+  var OPTIONS_TUILES = { maxZoom: 19, updateWhenZooming: false, keepBuffer: 4 };
+  var tuiles = null;
+
+  // Fond clair : OpenStreetMap ; fond sombre : CARTO (données OpenStreetMap)
+  function choisirFond(sombre) {
+    if (tuiles) { carte.removeLayer(tuiles); }
+    var o = {}; for (var k in OPTIONS_TUILES) { o[k] = OPTIONS_TUILES[k]; }
+    if (sombre) {
+      o.subdomains = 'abcd';
+      o.attribution = '&copy; contributeurs <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>';
+      tuiles = L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png', o);
+    } else {
+      o.attribution = '&copy; contributeurs <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>';
+      tuiles = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', o);
+    }
+    tuiles.on('tileerror', function () { erreurs++; if (erreurs >= 3) { document.getElementById('hors-ligne').style.display = 'block'; } });
+    tuiles.on('tileload', function () { erreurs = 0; document.getElementById('hors-ligne').style.display = 'none'; });
+    tuiles.addTo(carte);
+    document.body.className = sombre ? 'sombre' : '';
+  }
 
   // Sans Internet, les tuiles échouent : on le dit, les marqueurs restent visibles.
   var erreurs = 0;
-  tuiles.on('tileerror', function () { erreurs++; if (erreurs >= 3) { document.getElementById('hors-ligne').style.display = 'block'; } });
-  tuiles.on('tileload', function () { erreurs = 0; document.getElementById('hors-ligne').style.display = 'none'; });
+  choisirFond(false);
 
   var legende = L.control({ position: 'bottomleft' });
   legende.onAdd = function () {
@@ -155,7 +165,8 @@
       if (el && el.firstChild) { el.firstChild.className = el.firstChild.className.replace(' choisi', '') + (String(cle) === String(id) ? ' choisi' : ''); }
     }
     var m = marqueurs[id];
-    if (!m) { carte.closePopup(); return; }
+    carte.closePopup();
+    if (!m) { return; }
     carte.setView(m.getLatLng(), Math.max(carte.getZoom(), 13));
     m.openPopup();
   }

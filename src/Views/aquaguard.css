@@ -349,3 +349,4 @@
 .jauge-texte.niveau-alerte { -fx-text-fill: -ag-corail-texte; }
 .jauge-texte.niveau-avert { -fx-text-fill: -ag-ambre-texte; }
 .ligne-releve { -fx-padding: 10 4 10 4; -fx-border-color: transparent transparent -ag-ligne transparent; }
+.carte-vivante.carte-survolee { -fx-border-color: -ag-lagune; }

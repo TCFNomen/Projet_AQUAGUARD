@@ -34,6 +34,8 @@ public class CarteZonesView {
     private List<ZoneSurveillance> zonesEnAttente;
     private ZoneSurveillance zoneEnAttente;
     private boolean premierAffichage = true;
+    private String dernierEnvoi;
+    private final javafx.animation.PauseTransition redimension = new javafx.animation.PauseTransition(javafx.util.Duration.millis(120));
     private Consumer<Integer> surZoneChoisie;
     private BiConsumer<Double, Double> surPosition;
     private boolean placement = false;
@@ -72,7 +74,7 @@ public class CarteZonesView {
         moteur.getLoadWorker().stateProperty().addListener((obs, ancien, etat) -> {
             if (etat == Worker.State.SUCCEEDED) {
                 pageChargee = true;
-                moteur.executeScript("document.body.className = '" + (Theme.estSombre() ? "sombre" : "") + "'");
+                moteur.executeScript("choisirFond(" + Theme.estSombre() + ")");
                 moteur.executeScript("activerPlacement(" + placement + ")");
                 envoyerRepere();
                 if (zonesEnAttente != null) {
@@ -163,6 +165,10 @@ public class CarteZonesView {
                 .append('}');
         }
         json.append(']');
+        if (json.toString().equals(dernierEnvoi)) {
+            return;   // rien n'a changé : on ne reconstruit pas les symboles (évite les saccades)
+        }
+        dernierEnvoi = json.toString();
         moteur.executeScript("afficherZones(" + json + ", " + premierAffichage + ")");
         premierAffichage = false;
     }
@@ -176,10 +182,14 @@ public class CarteZonesView {
         moteur.executeScript("selectionner(" + (zone == null ? "null" : String.valueOf(zone.getId())) + ")");
     }
 
+    /** Regroupe les changements de taille (fenêtre agrandie, onglet affiché) en un seul recalcul. */
     private void recalculerTaille() {
-        if (pageChargee) {
-            moteur.executeScript("carte.invalidateSize()");
-        }
+        redimension.setOnFinished(e -> {
+            if (pageChargee) {
+                moteur.executeScript("carte.invalidateSize()");
+            }
+        });
+        redimension.playFromStart();
     }
 
     /** État de la dernière mesure : "alerte", "avert" ou "ok" (même règle que les seuils). */

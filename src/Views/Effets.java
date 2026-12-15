@@ -136,17 +136,48 @@ public final class Effets {
         t.play();
     }
 
-    /** Lueur radiale centrée sur le curseur, par-dessus le fond de la carte. */
+    private static final String LUEUR = "aquaguard.lueur";
+
+    /**
+     * Lueur radiale centrée sur le curseur, sous le contenu de la carte.
+     * C'est un calque à part (hors mise en page) : le déplacer ne recalcule pas le style de toute la carte.
+     */
     private static void eclairer(Region c, double x, double y) {
-        String lueur = Theme.estSombre() ? "rgba(79, 179, 166, 0.13)" : "rgba(16, 112, 106, 0.07)";
-        c.setStyle("-fx-background-color: -ag-surface, radial-gradient(center " + Math.round(x) + "px " + Math.round(y)
-                + "px, radius 280px, " + lueur + " 0%, transparent 100%);"
-                + "-fx-background-insets: 0, 0; -fx-background-radius: 12, 12;"
-                + "-fx-border-color: -ag-lagune; -fx-border-radius: 12; -fx-border-width: 1;");
+        if (!(c instanceof javafx.scene.layout.Pane)) {
+            return;
+        }
+        javafx.scene.layout.Pane p = (javafx.scene.layout.Pane) c;
+        Region lueur = (Region) c.getProperties().get(LUEUR);
+        if (lueur == null || lueur.getParent() != p) {
+            lueur = new Region();
+            lueur.setManaged(false);
+            lueur.setMouseTransparent(true);
+            final Region l = lueur;
+            l.resizeRelocate(0, 0, c.getWidth(), c.getHeight());
+            c.widthProperty().addListener((o, a, w) -> l.resize(w.doubleValue(), l.getHeight()));
+            c.heightProperty().addListener((o, a, h) -> l.resize(l.getWidth(), h.doubleValue()));
+            p.getChildren().add(0, lueur);
+            c.getProperties().put(LUEUR, lueur);
+        }
+        lueur.resizeRelocate(0, 0, c.getWidth(), c.getHeight());
+        javafx.scene.paint.Color teinte = Theme.estSombre()
+                ? javafx.scene.paint.Color.rgb(79, 179, 166, 0.13) : javafx.scene.paint.Color.rgb(16, 112, 106, 0.07);
+        lueur.setBackground(new javafx.scene.layout.Background(new javafx.scene.layout.BackgroundFill(
+                new javafx.scene.paint.RadialGradient(0, 0, x, y, 280, false, javafx.scene.paint.CycleMethod.NO_CYCLE,
+                        new javafx.scene.paint.Stop(0, teinte), new javafx.scene.paint.Stop(1, javafx.scene.paint.Color.TRANSPARENT)),
+                new javafx.scene.layout.CornerRadii(12), javafx.geometry.Insets.EMPTY)));
+        lueur.setVisible(true);
+        if (!c.getStyleClass().contains("carte-survolee")) {
+            c.getStyleClass().add("carte-survolee");
+        }
     }
 
     private static void eteindre(Region c) {
-        c.setStyle("");
+        Object lueur = c.getProperties().get(LUEUR);
+        if (lueur instanceof Region) {
+            ((Region) lueur).setVisible(false);
+        }
+        c.getStyleClass().remove("carte-survolee");
     }
 
     private static Region carte(Node n) {

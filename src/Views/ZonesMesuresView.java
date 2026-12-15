@@ -174,6 +174,10 @@ public class ZonesMesuresView {
         VBox titres = new VBox(2, lblZoneSelectionnee, lblLieu);
         badgeEtat = new Label();
         badgeEtat.getStyleClass().add("badge");
+        badgeEtat.setMinWidth(Region.USE_PREF_SIZE);
+        lblLieu.setWrapText(true);
+        titres.setMinWidth(0);
+        HBox.setHgrow(titres, Priority.ALWAYS);
         Region espace = new Region();
         HBox.setHgrow(espace, Priority.ALWAYS);
         HBox entete = new HBox(12, titres, espace, badgeEtat);
@@ -208,13 +212,17 @@ public class ZonesMesuresView {
             btnNouvelle.setOnAction(e -> nouvelleZone());
             panneau.getChildren().add(1, btnNouvelle);
         }
-        panneau.setPrefWidth(300);
-        panneau.setMinWidth(260);
+        panneau.setPrefWidth(330);
+        panneau.setMinWidth(270);
         return panneau;
     }
 
     /** Une zone dans la liste : épingle colorée, nom, type et priorité, badge d'état. */
     private class CelluleZone extends ListCell<ZoneSurveillance> {
+        CelluleZone() {
+            setPrefWidth(0);   // la cellule suit la largeur de la liste (le badge n'est jamais coupé)
+        }
+
         @Override
         protected void updateItem(ZoneSurveillance z, boolean vide) {
             super.updateItem(z, vide);
